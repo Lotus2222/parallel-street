@@ -1,0 +1,9 @@
+* text=auto
+*.cs text eol=lf
+*.cginc text eol=lf
+*.shader text eol=lf
+*.png binary
+*.webp binary
+*.ogg binary
+*.wav binary
+*.mp3 binary
