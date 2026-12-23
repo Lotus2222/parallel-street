@@ -2,11 +2,13 @@
 
 一条小巷，十九个平行世界。每次穿越，14 号门口都停着同一辆绿自行车。
 
-[在线逛逛](https://lotus2222.github.io/parallel-street/)　·　[下载 Windows 版](https://github.com/Lotus2222/parallel-street/releases/latest/download/ParallelStreet-Win64.zip)
+[打开全景街道](https://lotus2222.github.io/parallel-street/)　·　[下载 Windows 版](https://github.com/Lotus2222/parallel-street/releases/latest/download/ParallelStreet-Win64.zip)
 
 ![深井城，给水所对面](docs/images/19-lane.webp)
 
-完整解压后运行 `ParallelStreet.exe`，无需安装 Unity。
+网页里可以拖动环顾，点右侧的巷口、坡中或坡底换位置。用 **← →** 原地穿越，点一下画面隐藏界面。试试在[第七揚水区](https://lotus2222.github.io/parallel-street/#19/3)抬头看井口。
+
+想自由行走，下载 Windows 版，完整解压后运行 `ParallelStreet.exe`，无需安装 Unity。
 
 用 **WASD** 走动，鼠标环顾，**Shift** 加速，**空格** 跳跃。按 **Tab** 原地穿越，或按 **Esc** 打开世界目录。按 **M** 静音。
 
