@@ -9,7 +9,8 @@ public static partial class BuildLane
         GardenFence(-1,-4.24f,4.21f,2.67f,0);
         GardenFence(-1,6.48f,15.66f,2.76f,1);
         GardenFence(1,1.11f,4.97f,2.82f,2);
-        GardenFence(1,10.28f,18.78f,2.76f,0);
+        GardenFence(1,10.28f,13.17f,2.76f,0);
+        GardenFence(1,16.094f,18.78f,2.76f,0);
         GardenFence(-1,23.12f,28.65f,2.84f,2);
         GardenFence(1,27.6f,36.22f,2.92f,1);
         GardenFence(-1,36.38f,43.93f,3.11f,1);

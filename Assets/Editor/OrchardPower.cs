@@ -64,11 +64,11 @@ public static partial class BuildLane
                 var drive=group.gameObject.AddComponent<OrchardRotor>();
                 drive.phase=id*73;drive.degreesPerSecond=-(22.6f+id*1.237f);
             }
-            Station(-2,-91,164,47,-24,14);
-            Station(-1,-33,130,39,-11,11.6f);
-            Station(0,8,148,49,10,14);
-            Station(1,48,139,40,19,11.8f);
-            Station(2,102,162,51,28,15);
+            Station(-2,-101,174,45,-27,12.5f);
+            Station(-1,-31,139,34,-14,10.6f);
+            Station(0,6,148,51,10,14);
+            Station(1,49,132,41,19,11.8f);
+            Station(2,94,172,46,28,13);
         }
     }
 }

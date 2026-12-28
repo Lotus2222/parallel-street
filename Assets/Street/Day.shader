@@ -8,6 +8,7 @@ Shader "Lane/Day"{
    #pragma vertex vert
    #pragma fragment frag
    #pragma target 3.0
+   #include "Dawn.cginc"
    float _Season;
    float3 _Haze,_High;
    float _Undertow,_LaneDusk, _TerraceLight, _Rainport, _Jacaranda, _Clockhaven, _Orbit, _Rime, _Trio;
@@ -28,11 +29,83 @@ Shader "Lane/Day"{
    #include "Planetarium.cginc"
    #include "Cirrus.cginc"
    #include "Overhead.cginc"
+   #include "Midday.cginc"
+   #include "OpalSky.cginc"
+   #include "FellSky.cginc"
+   #include "ShowerSky.cginc"
+   #include "WoodcutSky.cginc"
+   #include "BharataSky.cginc"
+   #include "RidgeSky.cginc"
    float4 frag(v2f i):SV_Target{
     float3 v=normalize(i.dir);
     float sun=pow(saturate(dot(v,normalize(float3(.73,1,.51)))),6);
     float up=max(v.y,0);
     if(_Undertow>.5)return float4(overhead(v,up),1.);
+    if(abs(_Season-19.)<.25)return float4(ridgeSky(v),1.);
+    if(abs(_Season-21.)<.25)return float4(bharataSky(v),1.);
+    if(abs(_Season-20.)<.25)return float4(woodcutSky(v),1.);
+    if(abs(_Season-18.)<.25)return float4(showerSky(v),1.);
+    if(abs(_Season-13.)<.25){
+     // No time input. The narrow strip above the railway is the last yellow.
+     // Low-frequency colour follows the viewing direction without a longitude seam.
+     float m=n(v.xz*3.4+v.y*float2(1.6,5.1))-.5;
+     float haze=n(v.xy*5.3+v.z*float2(-2.6,2.8))-.5;
+     float key=pow(saturate(dot(v,normalize(float3(.61,.042,.79)))),3.);
+     float y=v.y+.011*m+.005*haze-.029*key;
+     float3 horizon=lerp(float3(.989,.751,.321),float3(1.,.89,.54),key);
+     float3 sky=lerp(horizon,float3(.58,.623,.341),smoothstep(-.014,.153,y));
+     sky=lerp(sky,float3(.12,.358,.285),smoothstep(.062,.289,y));
+     sky=lerp(sky,float3(.035,.172,.19),smoothstep(.198,.544,y));
+     sky=lerp(sky,float3(.039,.092,.13),smoothstep(.474,.962,y));
+     float scumble=.021*m+.012*haze;
+     return float4(sky+float3(1.,.99,.723)*scumble,1.);
+    }
+    if(abs(_Season-17.)<.25)return float4(sunriseSky(v,_BelowStreet),1.);
+    if(abs(_Season-16.)<.25)return float4(opalSky(v),1.);
+    if(_Season>14.5)return float4(fellSky(v),1.);
+    if(_Season>13.5){
+     // Higher cloud is still lit over the post office. A darker, lower
+     // layer travels across it in the onshore breeze.
+     float3 light=normalize(float3(.137,.348,1.));
+     float forwardGlow=pow(saturate(dot(light,v)),4.);
+     float spread=length((v-light)*float3(.82,1.54,.82));
+     float west=smoothstep(-.71,.94,v.z+.153*v.x);
+     float t=_Time.y;
+     float2 high=v.xz/(.21+up)*float2(1.11,2.54)+float2(8.345-.0022*t,5.212-.00061*t);
+     float2 low=v.xz/(.182+up)*float2(1.66,2.18)+float2(12.06-.0062*t,7.085-.0013*t);
+     float sheet=cloud(high);
+     float curls=cloud(low*2.12+sheet);
+     float shelf=cloud(low+.24*curls);
+     float edge=cloud(low+float2(.035,.09));
+     float veil=.69*shelf+.19*curls+.12*sheet+.109*smoothstep(.09,.64,up);
+     float gap=.162*forwardGlow*exp(-spread*2.1);
+     float frame=smoothstep(.36,.659,veil-gap)*smoothstep(.014,.209,up);
+     float3 horizon=lerp(float3(.582,.673,.705),float3(1.,.748,.511),west);
+     float3 dusk=lerp(horizon,float3(.363,.516,.61),smoothstep(.045,.491,up+.24*(sheet-.5)));
+     dusk=lerp(dusk,float3(.21,.33,.437),smoothstep(.442,.973,up));
+     dusk+=float3(.386,.229,.099)*forwardGlow*exp(-spread*1.8);
+     float rim=saturate(.36+3.2*(edge-shelf)+.61*(.56-veil));
+     float3 rain=lerp(float3(.213,.3,.38),float3(.491,.579,.634),rim);
+     rain+=float3(.496,.235,.10)*forwardGlow*(.41+.59*rim)*exp(-abs(up-.308)*4.3);
+     rain+=.076*(curls-.41);
+     float3 sky=lerp(dusk,rain,frame);
+     float opening=1.-smoothstep(.393,.647,veil-gap);
+     float lining=4.*frame*(1.-frame);
+     sky+=float3(.256,.134,.039)*lining*forwardGlow;
+     sky+=float3(1.,.773,.467)*(.61*exp(-spread*9.)+.34*exp(-spread*35.))*(.29+.71*opening);
+     sky+=float3(1.,.881,.623)*opening*(1.-smoothstep(.012,.028,distance(v,light)));
+     return float4(sky+.004*(h(i.pos.xy)-.5),1.);
+    }
+    if(_Season>11.5){
+     float2 sheet=v.xz/(.185+up)+_Time.y*float2(.00053,.00021);
+     float4 nimb=float4(cloud(sheet*.88),cloud(sheet*2.78+18.),cloud(sheet*5.18),cloud(sheet*10.56));
+     float light=saturate(dot(v,normalize(float3(.557,.54,.47))));
+     float gauze=dot(nimb,float4(.52,.3,.135,.045));
+     float3 vapour=lerp(float3(.402,.473,.48),float3(.841,.844,.79),smoothstep(.284,.722,gauze+.105*light));
+     vapour+=float3(.184,.157,.103)*pow(light,5.)*(.67+.64*nimb.y);
+     return float4(lerp(float3(.772,.791,.736),vapour,smoothstep(.025,.35,up)),1.);
+    }
+    if(_Season>10.5)return float4(midday(v,i.pos.xy),1.);
     if(_Season>9.5)return float4(lerp(float3(.03,.047,.054),_Haze,saturate(.56+.38*v.y)),1.);
     if(_Season>.5){
      int s=(int)(_Season+.2);
@@ -55,6 +128,11 @@ Shader "Lane/Day"{
        float light=pow(saturate(dot(v,normalize(float3(.37,.78,1.)))),8.);
        float overcast=smoothstep(.30,.628,a+.127*(cloud(q*.47)-.45));
        sky=lerp(lerp(_Haze,_High,1.-exp(-up*3.93)),.866+.115*saturate(.5+3.*(a-b)),overcast*smoothstep(.055,.25,up))+.17*light;
+     }
+     if(s==7){
+       float bloom=pow(saturate(dot(v,normalize(float3(-.365,1.,-.542)))),8.);
+       sky+=float3(.35,.302,.177)*bloom;
+       sky+=float3(.063,.072,.047)*pow(saturate(1.-abs(v.y-.27)),5.);
      }
      if(s==1||s==8)sky+=float3(.39,.26,.079)*exp(-3.*sunDist);
      return float4(sky+.006*(h(i.pos.xy)-.5),1.);
@@ -133,9 +211,9 @@ Shader "Lane/Day"{
      float2 q=v.xz/(up+.135)*float2(.84,1.41)+float2(4.37-_Time.y*.004,15.92);
      float f=cloud(q);
      float g=cloud(q*2.58+f*.71);
-     float3 sky=lerp(float3(.20,.345,.374),float3(.011,.044,.081),smoothstep(.085,.82,up));
+     float3 sky=lerp(float3(.167,.302,.372),float3(.013,.028,.071),smoothstep(.085,.82,up));
      sky*=.48+.85*smoothstep(.23,.76,.63*f+.37*g);
-     sky+=float3(.117,.134,.117)*pow(saturate(dot(v,normalize(float3(-.28,.26,1.)))),12.);
+     sky+=float3(.143,.165,.178)*pow(saturate(dot(v,normalize(float3(-.28,.26,1.)))),12.);
      sky+=float3(.139,.062,.022)*pow(saturate(dot(v,normalize(float3(.87,.14,.61)))),10.);
      return float4(sky+.005*(h(i.pos.xy)-.5),1);
     }
@@ -147,12 +225,17 @@ Shader "Lane/Day"{
      float wisps=cloud(q*float2(.93,4.393)+.53*f);
      float3 gold=lerp(float3(.82,.524,.576),float3(1.,.731,.498),west);
      float3 coral=lerp(gold,float3(.891,.456,.541),smoothstep(.055,.238,up));
-     float3 sky=lerp(coral,float3(.333,.343,.633),smoothstep(.11,.476,up));
+     float3 sky=lerp(coral,float3(.247,.293,.565),smoothstep(.107,.482,up));
      sky=lerp(sky,float3(.061,.105,.27),smoothstep(.351,.918,up));
      float band=smoothstep(.416,.626,lerp(f,wisps,.43))*smoothstep(.07,.198,up);
      float3 hue=lerp(float3(.984,.535,.417),float3(.265,.244,.465),smoothstep(.129,.453,up)+.13*(f-.5));
      sky=lerp(sky,hue,band*.78)+float3(.239,.135,.089)*smoothstep(.46,.66,wisps)*band;
      sky+=.084*float3(1.,.652,.34)*exp(-pow(abs(up-.137)*16.,2.))*west;
+     // Copper lining along the undersides, a second colder bank to the east.
+     float veil=cloud(q*float2(.487,2.14)+float2(.68,1.23));
+     float rim=smoothstep(.34,.5,veil)*(1.-smoothstep(.50,.59,veil));
+     sky+=float3(.218,.118,.056)*rim*west*exp(-abs(up-.173)*8.);
+     sky=lerp(sky,float3(.269,.242,.44),smoothstep(.477,.738,veil)*smoothstep(.165,.54,up)*.55);
      float2 stars=v.xz/(.86+up)*341;
      float pin=h(floor(stars));
      float star=1.-smoothstep(.04,.269,length(frac(stars)-.5));
@@ -161,6 +244,10 @@ Shader "Lane/Day"{
      float md=distance(v,moon);
      float crescent=(1-smoothstep(.016,.0176,md))*smoothstep(.0164,.0187,distance(v,normalize(moon+float3(-.008,.003,0))));
      sky+=float3(.82,.703,.56)*(crescent*.935+exp(-41*md)*.142);
+     float transit=frac(_Time.y/201.+.478)*6.283185;
+     float3 satellite=normalize(float3(sin(transit),.384+.193*sin(transit+.57),-cos(transit)));
+     float arc=distance(v,satellite);
+     sky+=float3(.862,.793,.642)*(1.-smoothstep(.00046,.0026,arc)+exp(-257.*arc)*.31)*(1.-band*.81);
      return float4(sky+(h(i.pos.xy)-.5)*.004,1);
     }
     if(_TerraceLight>.5){

@@ -4,6 +4,9 @@ using UnityEngine;
 
 public partial class Walk {
     IEnumerator StreetAudioCheck(string folder){
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-streetOvertone")>=0){
+            yield return OvertoneCheck(folder);yield break;
+        }
         bool ok=true;
         var prev=World;
         OpenSettings();
@@ -31,6 +34,7 @@ public partial class SummerSound {
     public bool Audible(int w)=>world==(w==-1?count:w)&&decks[active].clip==atmos[world-1];
     public bool Prove(int id,string folder){
         for(int i=0;i<18;i++)Mix(.04f);
+        if(floors.Length!=count){Debug.LogError($"Missing floor presets: {floors.Length} for {count} worlds");return false;}
         bool ok=Audible(id)&&decks[active].volume>0&&decks[1-active].clip==null;
         // Compare walk, run and landing before the per-step variation is applied.
         var levels=new Vector3(StepGain(false,false),StepGain(true,false),StepGain(false,true));
@@ -39,10 +43,28 @@ public partial class SummerSound {
         if(id==1||id==StreetIndex.Paris)Debug.Log($"STEP LEVELS {id} {levels.ToString("F5")}");
         if(id==StreetIndex.Paris)ok&=Surface(id,Vector3.zero)==Floor.Stone&&Surface(id,new Vector3(2.52f,0,0))==Floor.Concrete&&
             radio.clip.name=="Poste"&&RadioLevel(12)==0&&RadioLevel(2)>0;
+        if(id==StreetIndex.Haifeng)ok&=Surface(id,Vector3.zero)==Floor.Asphalt&&Surface(id,Vector3.right*2.57f)==Floor.Concrete&&atmos[id-1].length>42.9f;
+        if(id==StreetIndex.Futuro)ok&=Surface(id,Vector3.zero)==Floor.Stone&&Surface(id,new Vector3(2.5f,0,0))==Floor.Gravel&&
+            Surface(id,new Vector3(-.63f,0,5))==Floor.Stone&&!OnLid(id,new Vector3(-.63f,0,5))&&
+            Surface(id,new Vector3(0,0,49))==Floor.Steel;
+        if(id==StreetIndex.Zone)ok&=Surface(id,new Vector3(0,0,10))==Floor.Wet&&
+            Surface(id,new Vector3(MarshTrack.Axis(17)-MarshTrack.Gauge,0,17))==Floor.Steel&&
+            Surface(id,new Vector3(2.54f,0,10))==Floor.Loam&&
+            Surface(id,new Vector3(MarshTrack.Axis(14*MarshTrack.Pitch),0,14*MarshTrack.Pitch))==Floor.Boards&&
+            Surface(id,new Vector3(MarshTrack.Axis(48),0,48))==Floor.Gravel&&
+            !MarshTrack.Sleepers(45*MarshTrack.Pitch)&&!MarshTrack.Sleepers(39)&&
+            !MarshTrack.Rail(MarshTrack.Axis(44.25f)+MarshTrack.Gauge,44.25f);
+        if(id==StreetIndex.Empire)ok&=Surface(id,Vector3.zero)==Floor.Stone&&Surface(id,new Vector3(2.51f,0,0))==Floor.Concrete;
         if(id==StreetIndex.Shaft)ok&=Surface(id,Vector3.zero)==Floor.Concrete&&Surface(id,Vector3.forward*43f)==Floor.Steel;
         if(id==StreetIndex.Orchard)ok&=Surface(id,new Vector3(0,0,30))==Floor.Boards;
         if(id==StreetIndex.Forest)ok&=Surface(id,new Vector3(0,0,11))==Floor.Gravel&&Surface(id,new Vector3(1,0,11))==Floor.Loam;
-        if(id!=9&&id!=count)ok&=Surface(id,new Vector3(-.63f,0,5))==Floor.Steel;
+        if(id==StreetIndex.Moor)ok&=Surface(id,Vector3.zero)==Floor.Stone&&Surface(id,Vector3.forward*50)==Floor.Wet&&Surface(id,Vector3.right*7)==Floor.Loam;
+        if(id==StreetIndex.Sunshower)ok&=Surface(id,Vector3.zero)==Floor.Wet&&runoff.clip.name=="SunRunoff"&&furin.clip.name=="SunFurin"&&runoff.volume>0&&atmos[id-1].length>48;
+        if(id==StreetIndex.Shambhala)ok&=Surface(id,Vector3.zero)==Floor.Stone&&ridgeBell.clip.name=="RidgeBell";
+        if(id==StreetIndex.Expressionism)ok&=Surface(id,Vector3.zero)==Floor.Stone&&StreetIndex.Recording(id)==37;
+        if(id==StreetIndex.Bharata)ok&=Surface(id,Vector3.zero)==Floor.Stone&&StreetIndex.Recording(id)==38;
+        if(id==count)ok&=Surface(id,Vector3.zero)==Floor.Cork&&StreetIndex.Recording(id)==21;
+        if(id!=9&&id!=count&&id!=StreetIndex.Moor&&id!=StreetIndex.Futuro)ok&=Surface(id,new Vector3(-.63f,0,5))==Floor.Steel;
         var clip=atmos[id-1];
         ok&=clip.name=="A"+StreetIndex.Recording(id).ToString("00");
         ok&=clip.channels==2&&clip.frequency==rate&&clip.samples>=40*rate;

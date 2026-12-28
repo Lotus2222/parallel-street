@@ -104,9 +104,12 @@ public static partial class BuildLane
         float surface=p.z+sign*(c+.013f);
         int seed2=Abs(RoundToInt(p.x*21+p.y*57+p.z*13));
         // Rubber seating strips, followed by a slightly projecting formed sill.
+        // Extend the workshop gaskets past the cut edges of the glass.
+        // Without this lip, the end faces share a plane in a grazing view.
+        float lip=k==144?.012f:0;
         for(int side=-1;side<=1;side+=2){
-            B(p.x+side*(a-.019f),p.y,surface,.034f,2*b,.063f,frame,4);
-            B(p.x,p.y+side*(b-.022f),surface,2*a,.039f,.059f,frame,4);
+            B(p.x+side*(a-.019f),p.y,surface,.034f,2*b+lip,.063f,frame,4);
+            B(p.x,p.y+side*(b-.022f),surface,2*a+lip,.039f,.059f,frame,4);
         }
         if(k==165||k==145||k==123||a<.39f||b<.42f)return;
         B(p.x,p.y-b+.012f,surface+sign*.043f,a*2+.079f,.043f,.187f,Tone(frame,1.72f),4);

@@ -69,6 +69,7 @@ public static partial class BuildLane
                     B(x,2.126f,.356f,unit-.312f,.046f,.053f,ivory);
                 }
             }
+            if(id==2)TicketWindow();
             float ledge=.311f-.072f*s*mid;
             if(id==4||id==5){
                 // Two households have taken down the long window box and kept the sill.
@@ -77,8 +78,14 @@ public static partial class BuildLane
                     float at=mid+span*(.267f*j+.048f);
                     Vase(new V(at,ledge+.103f,.53f),j==-1?.934f:.69f,j==1?mango:sea,j==0);
                 }
+            }else if(id==2){
+                // The queue faces a span of solid tiled wall below the ticket counter.
+                for(int u=-1;u<=1;u+=2)Planter(mid+u*(span*.5f-.692f),ledge,.513f,1.278f,sea,0xffab29);
+                Panel(mid,.616f,.293f,3.42f,.928f,.442f,.169f,sea,ceramic);
+                for(int k=-6;k<=6;k++)B(mid+.227f*k,.628f,.522f,.041f,.789f,.04f,0x8ebeba,gel);
+                B(mid,1.059f,.472f,3.466f,.092f,.144f,0xc78a44,chrome);
             }else{
-                Planter(mid,ledge,.513f,span-.081f,id==2||id==6?sea:ivory,id==3?0xe83e21:id==6?0xda5d49:0xffab29);
+                Planter(mid,ledge,.513f,span-.081f,id==6?sea:ivory,id==3?0xe83e21:id==6?0xda5d49:0xffab29);
             }
             B(mid,ledge-.422f,.352f,span-.12f,.843f,.669f,0xa87953,tapestry);
             Hit(mid,.408f,.321f,span,1.466f,.789f);
@@ -148,8 +155,8 @@ public static partial class BuildLane
             Box(u+v*.5f,v*.5f,V.up*.147f,w,ivory,gel);
             Box(u+v*.5f+V.up*.174f,v*.5f,V.up*.044f,w,cherry,gel);
             v=new V(-4.64f,1.729f,0);
-            Box(u+v*.5f,v*.5f,V.up*.147f,w,ivory,gel);
-            Box(u+v*.5f+V.up*.174f,v*.5f,V.up*.044f,w,cherry,gel);
+            Box(u+v*.5f,-v*.5f,V.up*.147f,w,ivory,gel);
+            Box(u+v*.5f+V.up*.174f,-v*.5f,V.up*.044f,w,cherry,gel);
             Tray(4.331f,3.81f,-1.541f,3.211f,.261f,5.176f,.911f,ivory);
             for(int s=-1;s<=1;s+=2){
                 V at=new V(2.374f,.136f,.811f);
@@ -186,6 +193,8 @@ public static partial class BuildLane
                 Tube(p,p+V.up*.241f,.07f,Pick(0xe3a52e,0xca4527,0xe4c094,sea),gel,8,.06f,true);
                 Tube(p+V.up*.24f,p+V.up*.34f,.032f,ivory,gel,8,-1,true);
             }
+            Panel(.538f,2.941f,-2.088f,3.143f,.681f,.176f,.156f,ivory);
+            PrintFace(new V(.538f,2.941f,-1.989f),V.forward,2.964f,.538f,11);
             Vase(new V(3.89f,.296f,.491f),1.355f,ivory,true);
             Hit(-3.032f,1.159f,.657f,2.468f,2.609f,.672f);
             Hit(.747f,.528f,.493f,2.791f,1.151f,.681f);

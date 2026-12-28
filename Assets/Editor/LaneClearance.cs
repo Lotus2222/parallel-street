@@ -12,7 +12,7 @@ public static partial class BuildLane
         const float stepZ=.1875f, startZ=-14, wallEdge=3.045f;
         const int columns=352;
         static float[,] edge;
-        static void StartKerbs(){
+        public static void StartKerbs(){
             edge=new float[2,columns];
             for(int s=0;s<2;s++)for(int k=0;k<columns;k++)edge[s,k]=wallEdge;
         }
@@ -38,7 +38,13 @@ public static partial class BuildLane
                 }
                 return count;
             }
+            bool ridge=mat&&mat.name=="Shambhala";
+            bool softLeaves=mat&&mat.name=="Sunshower";
             for(int j=0;j<idx.Count;j+=3){
+                // A spray's transparent corners can extend a metre beyond
+                // the twigs. The branches, rocks and wood still block travel.
+                if(ridge&&Shambhala.Soft((int)ids[idx[j]].x))continue;
+                if(softLeaves&&Sunshower.SoftPlant((int)ids[idx[j]].x))continue;
                 V a=world[idx[j]],b=world[idx[j+1]],c=world[idx[j+2]];
                 V lo=V.Min(a,V.Min(b,c)),hi=V.Max(a,V.Max(b,c));
                 if(lo.y>top||hi.y<foot||lo.z>=52||hi.z<startZ||lo.x>=wallEdge||hi.x<=-wallEdge)continue;
@@ -58,7 +64,7 @@ public static partial class BuildLane
                 for(int k=a0;k<=b0;k++)edge[s,k]=Min(edge[s,k],Floor((dist-.0375f)*20)*.05f);
             }
         }
-        static void EndKerbs(){
+        public static void EndKerbs(){
             var t=new GameObject("Street clearance").transform;
             t.SetParent(parent,false);
             for(int s=0;s<2;s++){

@@ -136,24 +136,7 @@ public static partial class BuildLane
                     }
                 }
             }
-            if(i==6){
-                for(int s=-1;s<=1;s+=2){
-                    B(s*1.52f,.194f,78,.264f,.26f,41.23f,porcelain,stone);
-                    for(int j=0;j<4;j++){
-                        float z=64+j*9;
-                        for(int k=-2;k<=2;k++)B(k*1.461f,.852f,z+s*1.212f,.096f,1.061f,.128f,0x345846,rail);
-                        B(0,1.338f,z+s*1.212f,6.473f,.094f,.141f,0x87552e,oak);
-                        B(0,.921f,z+s*1.212f,6.473f,.041f,.049f,bottle,rail);
-                        for(int k=0;k<5;k++)B(0,.473f,z+s*(.133f+.264f*k),6.873f,.042f,.243f,k%2==0?0x8d6439:0xa87547,oak);
-                    }
-                    for(int k=0;k<5;k++){
-                        float z=62+k*5.252f;
-                        ArcBand(At(8.856f*s,.37f,z),4.37f,3.98f,.128f,.175f,porcelain,rail);
-                        if(k==4)continue;
-                        for(int t=-1;t<=1;t++)B(8.856f*s+t*3.086f,t==0?4.35f:3.186f,z+2.625f,.103f,.123f,5.273f,bottle,rail);
-                    }
-                }
-            }
+            if(i==6)WaterGarden();
             Random.state=seed;
         }
     }

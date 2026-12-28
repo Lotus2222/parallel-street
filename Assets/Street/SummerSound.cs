@@ -14,7 +14,13 @@ public partial class SummerSound : MonoBehaviour
     readonly AudioSource[] shoes=new AudioSource[4];
     readonly float[] fade=new float[2];
     readonly int[] resumes=new int[count];
-    AudioSource drop,radio;
+    AudioSource drop,radio,thunder;
+    public float tempest=1;
+    public void Peal(float side){
+        if(!thunder||world!=StreetIndex.Moor)return;
+        thunder.panStereo=side;thunder.pitch=UnityEngine.Random.Range(.91f,1.04f);
+        thunder.Play();
+    }
     Transform ears;
     bool heard;
     static readonly Vector3 cafe=new Vector3(-3.487f,.832f,3.45f);
@@ -26,6 +32,8 @@ public partial class SummerSound : MonoBehaviour
     public bool Muted {get;private set;}
     public void ToggleMute(){
         Muted=!Muted;
+        incident.mute=Muted;
+        foreach(var local in room)local.source.mute=Muted;
         foreach(var source in GetComponents<AudioSource>())source.mute=Muted;
     }
     public void SetLevel(bool air,float value){
@@ -51,10 +59,12 @@ public partial class SummerSound : MonoBehaviour
         for(int i=0;i<count;i++)atmos[i]=Sample("A"+StreetIndex.Recording(i+1).ToString("00"));
         decks[0]=Voice(true);decks[1]=Voice(true);
         for(int i=0;i<shoes.Length;i++)shoes[i]=Voice(false);
-        LoadSoles();
+        LoadSoles();LoadReceiver();
+        thunder=Voice(false);thunder.clip=Sample("FellThunder");
         radio=Voice(false);radio.clip=Sample("Poste");
         ears=GetComponentInChildren<Camera>().transform;
         drop=Voice(false);drop.clip=Sample("Descent");
+        PrepareScore();
     }
     // Only committed travel changes the mixer. The menu renders previews silently.
     public void Choose(int target){
@@ -62,7 +72,15 @@ public partial class SummerSound : MonoBehaviour
         if(nextWorld==world||nextWorld>count||nextWorld<1)return;
         if(world!=0)resumes[world-1]=decks[active].timeSamples;
         if(world==StreetIndex.Paris){radio.Stop();radio.volume=0;heard=false;}
+        if(world==StreetIndex.Zone){
+            Shader.SetGlobalVector("_MarshLeft",Vector4.zero);
+            Shader.SetGlobalVector("_MarshRight",Vector4.zero);
+        }
+        if(world==StreetIndex.Moor)thunder.Stop();
+        if(world==StreetIndex.Shambhala||nextWorld==StreetIndex.Shambhala)RidgeSound(nextWorld==StreetIndex.Shambhala);
+        if(world==StreetIndex.Sunshower||nextWorld==StreetIndex.Sunshower)ShowerSound(nextWorld==StreetIndex.Sunshower);
         world=nextWorld;
+        ChooseScore();
         int slot=1-active;
         if(decks[slot].clip!=atmos[world-1]){
             // Rapid taps may arrive mid-fade. Keep the louder channel as the tail.
@@ -80,12 +98,17 @@ public partial class SummerSound : MonoBehaviour
     float RadioLevel(float distanceToCafe)=>.115f*Air*Air*(1-Mathf.SmoothStep(0,1,(distanceToCafe-1.62f)/9.16f));
     void Mix(float delta){
         float dt=Mathf.Min(.05f,delta);
+        ReceiverLevels();MoveEcho();
+        MixScore(dt);
         if(world==StreetIndex.Paris){
             Vector3 offset=cafe-ears.position;
             if(!heard&&offset.sqrMagnitude<49){radio.Play();heard=true;}
             radio.panStereo=.68f*Vector3.Dot(ears.right,offset.normalized);
-            radio.volume=Mathf.MoveTowards(radio.volume,RadioLevel(offset.magnitude),dt*.19f);
+            radio.volume=Mathf.MoveTowards(radio.volume,RadioLevel(offset.magnitude)*(1-.976f*signalDrop),dt*.19f);
         }
+        if(world==StreetIndex.Shambhala)RidgeMix(dt);
+        if(world==StreetIndex.Sunshower)ShowerMix(dt);
+        thunder.volume=.19f*Air*Air*tempest;
         duck=Mathf.MoveTowards(duck,0,dt*2.85f);
         float gain=BedGain(world,transform.position.z)*(1-.116f*duck);
         for(int i=0;i<2;i++){
@@ -98,6 +121,14 @@ public partial class SummerSound : MonoBehaviour
     }
     float BedGain(int id,float z){
         float down=Mathf.SmoothStep(0,1,(z-30)/21);
+        if(id==StreetIndex.Moor)return .132f*Air*Air*(.08f+.92f*tempest)*(.87f+.21f*down);
+        if(id==StreetIndex.Shambhala)return .118f*Air*Air*(.861f+.47f*down);
+        if(id==StreetIndex.Sunshower)return .097f*Air*Air*(.98f+.13f*down);
+        if(id==StreetIndex.Haifeng)return .094f*Air*Air*(.91f+.15f*down);
+        if(id==StreetIndex.Futuro)return .096f*Air*Air*(.82f+.61f*down);
+        if(id==StreetIndex.Portico)return .064f*Air*Air*(.82f+.43f*down);
+        if(id==StreetIndex.Zone)return .129f*Air*Air*(.886f+.31f*down);
+        if(id==StreetIndex.Empire)return .083f*Air*Air*(.928f+down*.212f);
         bool water=id==5||id==10||id==14||id==StreetIndex.Orchard||id==StreetIndex.Forest;
         float space=water||id==StreetIndex.Rail?.79f+.33f*down:id==3||id==7||id==11||id==13?1-.27f*down:.93f;
         return .086f*Air*Air*space;

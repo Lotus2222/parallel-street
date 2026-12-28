@@ -73,7 +73,17 @@ public static partial class BuildLane
             B(x,plaza+1.026f,-17.41f,11.58f,.174f,4.98f,0xb8a18d,flagstone);
             B(x,plaza+1.109f,-17.41f,10.97f,.122f,4.47f,0x586344,turf);
             B(x,plaza+3.13f,-15.36f,9.33f,.18f,1.091f,0x968481,retainingStone);
-            CinemaBills(x,plaza+2.138f,s==1);
+            if(s<0){
+                B(x,plaza+2.124f,-15.418f,8.922f,1.973f,.29f,0x343843,metal);
+                for(int m=-2;m<=2;m++){
+                    float u=x+1.69f*m;
+                    B(u,plaza+2.13f,-15.61f,1.602f,1.796f,.109f,0xecdab7,indoor);
+                    PrintFace(new V(u,plaza+2.13f,-15.68f),V.back,1.48f,1.712f,m%2==0?1:2,true);
+                }
+            }else{
+                B(x,plaza+2.14f,-15.436f,8.37f,2.014f,.296f,0x6a4b36,metal);
+                PrintFace(new V(x,plaza+2.14f,-15.61f),V.back,7.98f,1.924f,14,true);
+            }
             for(int i=0;i<8;i++){
                 float u=x-4.46f+1.248f*i;
                 Bush(new V(u,plaza+1.25f,-18.79f),new V(.962f,i%3==0?.69f:.473f,.71f),
@@ -88,45 +98,6 @@ public static partial class BuildLane
                 B(u,y+3.026f,z,.754f,.099f,.722f,0x584b53,metal);
             }
             Bench(x+s,plaza,-20.652f);
-        }
-    }
-    // The east case has the programme. Three different cut-paper prints
-    // occupy the west one, large enough to read as shapes from the ridge.
-    static void CinemaBills(float x,float y,bool programme){
-        const float z=-15.421f;
-        void Dot(float a,float b,float radius,int color){
-            var p=new V(x+a,y+b,z);
-            Tube(p,p-V.forward*.021f,radius,color,lighted,20,-1,true);
-        }
-        B(x,y,z+.306f,8.23f,1.939f,.354f,0x423c50,metal);
-        if(programme){
-            B(x,y,z+.087f,7.94f,1.686f,.118f,0x5c3c4a,lighted);
-            Dot(-2.73f,0,.623f,0xf48348);
-            for(int j=0;j<6;j++){
-                float a=j*Mathf.PI/3;
-                Edge(new V(x-2.73f,y,z-.06f),new V(x-2.73f+.55f*Mathf.Cos(a),y+.55f*Mathf.Sin(a),z-.06f),
-                    .101f,0xffdc91,lighted);
-            }
-            for(int j=0;j<4;j++){
-                float v=y+.512f-j*.342f;
-                float w=j==1?2.98f:j==2?3.92f:3.5f;
-                B(x-1.375f+w*.5f,v,z,w,.127f,.078f,0xefaa76,lighted);
-                B(x+3.282f,v,z,.645f,.168f,.078f,j==2?0x9d5d4b:0xffcc76,lighted);
-            }
-        }else{
-            for(int i=-1;i<=1;i++){
-                float u=x+2.495f*i;
-                B(u,y,z+.086f,1.772f,1.773f,.138f,i==0?0x386273:i==1?0xb94c3c:0xf39d55,lighted);
-            }
-            Dot(-2.193f,.256f,.392f,0xb23832);
-            Face(new V(x-3.32f,y-.46f,z-.057f),new V(x-2.76f,y+.34f,z-.057f),
-                 new V(x-1.64f,y-.46f,z-.057f),0x47384d,lighted);
-            Dot(.15f,.058f,.517f,0xffbc69);
-            Edge(new V(x-.758f,y-.338f,z-.113f),new V(x+.797f,y+.548f,z-.113f),.096f,0xffdfac,lighted);
-            Face(new V(x+1.68f,y-.446f,z),new V(x+3.216f,y-.446f,z),
-                 new V(x+2.83f,y+.715f,z),0xffce89,lighted);
-            Dot(2.062f,.382f,.191f,0x49334a);
-            for(int i=-1;i<=1;i++)B(x+i*2.495f,y-.654f,z,1.35f,.097f,.087f,0xf6d39c,lighted);
         }
     }
 }

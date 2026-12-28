@@ -9,18 +9,30 @@ public static partial class BuildLane
     {
         const float court=-8.8f;
         const int bottle=0x255448,terracotta=0xb95c37,porcelain=0xfff2cc,pond=0x446b77;
-        static readonly string[] district={"Summer break","The deep end","Service spine","Orchards","After rain","Rue des Heures","Lift Seven"};
+        static readonly string[] district={"Summer break","The deep end","Service spine","Orchards","After rain","Rue des Heures","Lift Seven","Les deux heures","The millstream","The last wheel","Dongmentou","The fell parish","Tidelands","Impression Sunrise","Sunshower","Shambhala","German Expressionism","Bharata"};
         static readonly int[] render={0xcdb389,0xffdcd2,0,0xadb0a7,0,0,0xffedc8,0x887050};
         static readonly int[] trim={0x37635c,0x6bbacb,0,0x39464d,0,0,0x3e7363,0x52321e};
         static readonly int[] soil={0x9a9769,0x73bbcf,0,0x6c767a,0,0,0x83a546,0x526236};
-        public static GameObject[] Districts(){
+        public static GameObject[] Districts(int first=0,int end=int.MaxValue){
             var worlds=new GameObject[StreetIndex.ExtraCount];
-            for(int index=0;index<worlds.Length;index++){
+            for(int index=first;index<worlds.Length&&index<end;index++){
                 int i=StreetIndex.Style(StreetIndex.FirstExtra+index);
                 string label=district[index];
-                Random.InitState(7630+i);
-                var root=worlds[index]=new GameObject((char)('M'+index)+"   "+label);
+                Random.InitState(7630+(i==15?12:i)); // Preserve the original Via Volta seed.
+                string letter=index<14?((char)('M'+index)).ToString():"A"+(char)('A'+index-14);
+                var root=worlds[index]=new GameObject(letter+"   "+label);
                 Folder(label,root.transform);
+                if(i==18){Shambhala.Build();root.SetActive(false);continue;}
+                if(i==20){Bharata.Build();root.SetActive(false);continue;}
+                if(i==19){Expressionism.Build();root.SetActive(false);continue;}
+                if(i==17){Sunshower.Build(root);root.SetActive(false);continue;}
+                if(i==16){Sunrise.Build(root);root.SetActive(false);continue;}
+                if(i==15){Opal.Build();root.SetActive(false);continue;}
+                if(i==14){Moor.Build();root.SetActive(false);continue;}
+                if(i==13){Haifeng.Build(label);root.SetActive(false);continue;}
+                if(i==12){Portico.Build(label);root.SetActive(false);continue;}
+                if(i==11){Marsh.Build(label);root.SetActive(false);continue;}
+                if(i==10){EmpireStreet(label);root.SetActive(false);continue;}
                 if(i==9){PumpStreet(label);root.SetActive(false);continue;}
                 if(i==8){ParisStreet(label);root.SetActive(false);continue;}
                 Platform(label,render[i],wall,court,soil[i],i==1?180:i>=6?lawn:path,true);

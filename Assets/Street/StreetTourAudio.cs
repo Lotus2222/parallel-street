@@ -19,6 +19,7 @@ public partial class SummerSound
     }
     public void Export(string path,bool atRail=false){
         var mix=Mono(atmos[world-1],0,seconds*rate);
+        var flow=world==StreetIndex.Sunshower?Mono(runoff.clip):null;
         float[] song=world==StreetIndex.Paris&&!atRail?Mono(radio.clip):null;
         int n=0;
         var take=new System.Random(1960);
@@ -29,8 +30,14 @@ public partial class SummerSound
             if(!atRail&&world>=4)pos+=3.98f*Mathf.SmoothStep(0,1,pos/48.65f);
             float z=Walk.start.z+pos;
             mix[j]*=BedGain(world,z);
+            if(flow!=null)mix[j]+=flow[j%flow.Length]*Air*Air*(.035f+.061f*Mathf.SmoothStep(0,1,(z-31)/20));
             if(song!=null&&j<song.Length)mix[j]+=song[j]*RadioLevel((cafe-new Vector3(Walk.start.x,1.595f-.072f*z,z)).magnitude);
         }
+        if(world==StreetIndex.Shambhala&&!atRail){
+            Overlay(mix,(int)(rate*3.63f),ridgeBell.clip,.057f*Air*Air);
+            Overlay(mix,(int)(rate*13.89f),ridgeBell.clip,.042f*Air*Air);
+        }
+        if(flow!=null&&!atRail)Overlay(mix,(int)(rate*4.2f),furin.clip,.051f*Air*Air);
         if(!atRail)for(int j=0;j<mix.Length;j++){
             float t=j/(float)rate;
             float pos=world==count?TapeDistance(t):TourDistance(t);

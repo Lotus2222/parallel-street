@@ -3,6 +3,8 @@
 /[Oo]bj/
 /[Bb]uild/
 /Builds/
+/Atelier/
+/Review/
 /[Ll]ogs/
 /[Uu]ser[Ss]ettings/
 /MemoryCaptures/
@@ -25,5 +27,6 @@ Thumbs.db
 /Assets/Street/Light.meta
 /Assets/Street/*.mat
 /Assets/Street/*.mat.meta
+/Assets/Street/Woodcut paving.asset*
 /Assets/Street/Undertow.unity*
 /ProjectSettings/EditorBuildSettings.asset

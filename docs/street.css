@@ -134,7 +134,7 @@ p{font-size:clamp(15px,1.1vw,20px);letter-spacing:.065em;color:#fffc;text-shadow
   #download-game{gap:6px;padding:0 12px}
   .brand small{margin-top:4px}
 }
-@media(max-width:370px){
+@media(max-width:390px){
   header nav{gap:10px}
   #download-game{padding:0 9px;font-size:13px;height:36px}
   #download-game svg{display:none}

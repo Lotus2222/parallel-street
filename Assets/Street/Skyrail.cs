@@ -6,7 +6,7 @@ public sealed class Skyrail : MonoBehaviour
 {
     public Transform[] cars=new Transform[3];
     public static Vector3 Point(float x){
-        return new Vector3(x,-4.815f+.459f*Mathf.Sin(.0471f*x),79.6f+4.413f*Mathf.Sin(.0492f*x+.59f)+.021f*x);
+        return new Vector3(x,-4.387f+.81f*Mathf.Sin(.043f*x),85.2f+3.81f*Mathf.Sin(.045f*x+.52f)+.026f*x);
     }
     public const float Period=20.54f;
     public static float Centre(float t)=>9.72f*(Mathf.Repeat(t+Period*.5f,Period)-Period*.5f);

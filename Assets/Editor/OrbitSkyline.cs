@@ -175,7 +175,11 @@ public static partial class BuildLane
             for(int i=-12;i<12;i++){
                 V P(int a,int s)=>new V(a*1.24f,7.91f+a*a*.032f+.19f*a*s,9.438f*s);
                 V a=P(i,-1),b=P(i+1,-1),c=P(i+1,1),d=P(i,1);
-                Quad(a,b,c,d,ivory,city);Quad(a-V.up*.566f,b-V.up*.566f,c-V.up*.566f,d-V.up*.566f,almond,city);
+                V drop=V.up*.566f;
+                Quad(a,d,c,b,ivory,city);Quad(a-drop,b-drop,c-drop,d-drop,almond,city);
+                Quad(a,b,b-drop,a-drop,cherry,city);Quad(c,d,d-drop,c-drop,ivory,city);
+                if(i==-12)Quad(d,a,a-drop,d-drop,travertine,city);
+                if(i==11)Quad(b,c,c-drop,b-drop,travertine,city);
                 Edge(a,b,.562f,cherry,gel);Edge(c,d,.562f,ivory,gel);
             }
             Finish();
@@ -190,7 +194,7 @@ public static partial class BuildLane
             for(int i=0;i<28;i++)for(int j=0;j<10;j++){
                 V a=Globe(i,j),b=Globe(i+1,j),c=Globe(i+1,j+1),d=Globe(i,j+1);
                 int col=Pick(0x37817d,0x428c94,0x428d91);
-                Face(a,b,j%2==0?d:c,col,tint);Face(j%2==0?b:a,c,d,col,tint);
+                Face(a,j%2==0?d:c,b,col,tint);if(j<9)Face(j%2==0?b:a,d,c,col,tint);
                 Edge(a,b,.103f,pearl,gel);Edge(a,d,.093f,pearl,gel);
                 if(j<9)Edge(j%2==0?d:c,j%2==0?b:a,.087f,pearl,gel);
             }

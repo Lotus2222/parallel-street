@@ -1,5 +1,5 @@
 float3 _Haze,_FillDay,_SunDay,_RoadDay;
-float _AirDay,_CourtLevel;
+float _AirDay;
 float4 seasonLight(float3 p,float3 N,float3 E,float3 L,float3 base,float2 uv,float2 screen,float d,float low,float grain,float ground,float sh,int k){
  int s=(int)(_Season+.2);
  float sky=saturate(N.y),nl=saturate(dot(N,L)),rim=pow(1.-saturate(dot(N,E)),3.);
@@ -87,6 +87,30 @@ float4 seasonLight(float3 p,float3 N,float3 E,float3 L,float3 base,float2 uv,flo
  float3 illumination=_FillDay+.145*N.y+.05*N.x+nl*sh*_SunDay;
  if(k==5)illumination=.72*illumination+.2+.23*abs(dot(N,L))*sh;
  float3 c=base*illumination*ao;
+ if(s==7){
+    // Thin leaves transmit amber light, but green glazing keeps the cool sky.
+    if(k==5||k==151){
+       float backLeaf=pow(saturate(dot(-E,L)),4.);
+       c*=float3(.952,1.,.987)+sh*float3(.206,.103,.021);
+       c+=float3(.283,.202,.031)*sh*backLeaf;
+    }
+    if(k==233){
+       float2 cell=p.xz*float2(4.73,5.27);
+       float joints=max(gridLine(cell.x,.036),gridLine(cell.y,.034));
+       float bars=gridLine(cell.x*3.,.022);
+       float gleam=(.133*rim+.19*gloss);
+       c=base*(.69+.141*sky+.16*sh)+float3(.063,.135,.152)*rim+gleam;
+       c+=float3(.55,.51,.39)*(.491*joints+.173*bars);
+    }
+    if(k==234){
+       float arc=smoothstep(-.17,.42,r.y+.06*low);
+       c=lerp(c,lerp(float3(.083,.247,.244),float3(.694,.901,.96),arc),.41+rim*.35)+.293*gloss;
+    }
+    if(k==235){
+       float ripple=n(float2(p.x*19.,p.y*3.7+_Time.y*5.3));
+       c=base*(.721+.303*ripple)+.17*smoothstep(.51,.89,ripple);
+    }
+ }
  if(k==144){
     float2 reflected=uv+(abs(N.x)>.65?r.zy:r.xy)*6.;
     c=lerp(c,_Haze,.1+.36*rim+.19*smoothstep(3.,8.,reflected.y+1.8*n(reflected*.35)));

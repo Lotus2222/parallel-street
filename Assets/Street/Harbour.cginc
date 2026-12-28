@@ -27,11 +27,16 @@ float3 flooded(float3 p,float3 E,float3 base,float2 screen,float grain,float low
     float mip=lerp(2.07,.19,wet)+smoothstep(12.,36.,d);
     float3 reflected=tex2Dlod(_WetImage,float4(mirrorUV,0,mip)).rgb;
     float grazing=pow(saturate(1.-dot(E,normalize(float3(0,1,.072)))),3.);
-    float gloss=.243+.463*wet+.262*grazing;
+    float gloss=.241+.475*wet+.337*grazing;
     float2 joint=abs(float2(q.x+1.23+.052*ridges.y,q.y-16.04));
     float repair=1.-smoothstep(.009,.04,max(joint.x-.242,joint.y-2.93));
     float track=smoothstep(.005,.049,abs(frac(q.y*.119+low*.009)-.5));
     float3 tar=base*(.702+.51*low+grain*.36+.31*off.x)*(.81+.19*track)*(1.-repair*.31);
+    // A shallow film of moving water between the drain and the worn centre.
+    float runoff=smoothstep(.36,.89,n(float2(q.x*18.,q.y*1.7+_Time.y*.36)));
+    float streak=saturate(1.-abs(abs(q.x)-1.64)*4.1);
+    float3 bleed=tex2Dlod(_WetImage,float4(screen,0,3.6)).rgb;
+    reflected+=bleed*(.079+.154*streak*runoff);
     return tar*(1.-.34*wet)+reflected*gloss+float3(.024,.042,.053)*abs(ripple.x+ripple.y);
 }
 float3 tide(float3 p,float3 E,float2 screen){
@@ -60,6 +65,10 @@ float4 harbour(float3 p,float3 N,float3 E,float3 base,float2 uv,float2 screen,fl
     float3 c;
     if(k==39){
         c=tide(p,E,screen);
+    }else if(k==231){
+        // Light boxes retain the ink in the darks, even where the enamel is wet.
+        float lampWear=.953+.035*cos(uv.y*5.8)+.045*low;
+        c=base*lampWear*(p.z>150.?float3(1.52,1.17,.91):float3(.957,.911,.852));
     }else if(k==36||k==43){
         c=base*(k==36?1.25:1.07);
     }else if(k==38){
@@ -88,12 +97,17 @@ float4 harbour(float3 p,float3 N,float3 E,float3 base,float2 uv,float2 screen,fl
             lampPool(local,N,float3(3.08,2.64,47.77),6.5)*.9);
         lamps+=float3(.357,.704,1.)*lampPool(local,N,float3(-1.73,5.05,11.34),7.27)*1.49;
         lamps+=tungsten*lampPool(local,N,float3(3.026,2.083,4.014),2.26)*.42;
+        lamps+=float3(.98,.468,.156)*lampPool(local,N,float3(-2.24,4.42,20.64),5.42)*1.21;
         float open=saturate((ground+1.5)*.066)+up*.35;
-        float3 ambient=lerp(float3(.127,.223,.269),float3(.272,.462,.532),saturate(open));
+        float3 ambient=lerp(float3(.119,.195,.221),float3(.245,.345,.471),saturate(open));
         ambient*=.92+.18*dot(N,float3(-.64,.62,.458));
         ambient+=float3(.025,.043,.039)*smoothstep(39.,52.,p.z);
         float ao=.72+.28*smoothstep(.015,.66,ground);
-        float3 sun=ambient+.643*lamps;
+        float3 sun=ambient+.738*lamps;
+        // Water trails catch narrow glints of the tube fixtures.
+        float3 g=reflect(-E,N);
+        float glint=pow(saturate(g.y*.81+.53*abs(g.z)),16.);
+        sun+=lamps*(.133+.28*glint)*smoothstep(.38,.765,n(uv*float2(26.,1.7)));
         float3 r=reflect(-E,N);
         float3 outside=lerp(float3(.058,.121,.168),float3(.179,.375,.42),smoothstep(-.23,.6,r.y));
         if(k==30||k==31||k==0||k==2){
@@ -153,9 +167,14 @@ float4 harbour(float3 p,float3 N,float3 E,float3 base,float2 uv,float2 screen,fl
         c+=base*tintPort(p,N);
     }
     float skyline=smoothstep(-12.,54.,p.y);
-    float3 air=lerp(float3(.089,.217,.244),float3(.215,.366,.381),skyline);
+    float3 air=lerp(float3(.069,.218,.231),float3(.237,.306,.381),skyline);
     air+=float3(.089,.049,.015)*smoothstep(.36,.95,-E.x);
     float haze=1.-exp(-max(0.,d-2.)*(.00296+.00185*smoothstep(24.,102.,d))-.0024*max(0.,p.y-39.));
-    c=lerp(c,air,haze*(k==38?.81:k==36?.4:1.));
+    float backlight=exp(-length((p.y-5.)*.057))*smoothstep(12.,67.,p.z);
+    float vapour=n(float2(p.x*.089+_Time.y*.028,p.y*.135+p.z*.043));
+    air+=float3(.034,.169,.159)*backlight*(.67+.69*vapour);
+    float lift=.059*backlight*(.65+vapour);
+    haze+=lift*(1.-haze);
+    c=lerp(c,air,haze*(k==38?.74:k==231?.43:k==36?.4:1.));
     return float4(c+.006*float3(.47,.84,1.),1);
 }

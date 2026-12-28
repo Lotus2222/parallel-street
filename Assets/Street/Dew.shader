@@ -10,6 +10,34 @@ Shader "Lane/Dew"{
    #pragma fragment frag
    #include "UnityCG.cginc"
    sampler2D _LakeThrough;
+   // A property block on the single glass panel carries strength and time.
+   // Noise is indexed by the phosphor grid, independent of camera movement.
+   float4 _ChannelLoss;
+   float grain(float2 pixel,float tick){
+    float3 q=frac(float3(pixel,tick)*float3(.1031,.11369,.13787));
+    q+=dot(q,q.yzx+33.33);
+    return frac((q.x+q.y)*q.z);
+   }
+   float4 detuned(float3 pos,float3 sky,float fres,float shine,float4 pane){
+    float2 uv=(pos.xy-float2(0.,.879))/float2(1.407,.96)+.5;
+    float t=_ChannelLoss.y,loss=_ChannelLoss.x;
+    float2 px=uv*float2(226.,148.);
+    float tick=floor(t*23.);
+    float scanRow=floor(px.y);
+    float row=grain(float2(scanRow,23.),floor(t*13.));
+    float sync=frac(uv.y+t*.231+sin(t*.86)*.099);
+    float band=1.-smoothstep(.012,.19,abs(sync-.51));
+    float2 cell=floor(px+float2(10.*band*row,0));
+    float speck=grain(cell,tick);
+    float strength=saturate(loss*(.79+.45*band)+smoothstep(.79,.99,row)*loss*.47);
+    float scour=smoothstep(.05,.65,strength);
+    float cover=saturate(.48*scour+strength*.68);
+    float seam=.92+.08*cos(px.y*6.28318);
+    float light=(.074+.69*speck*speck+.085*row+.089*band)*seam;
+    float3 phosphor=light*float3(.84,.966,1.04)+float3(.016,.029,.047);
+    float3 image=phosphor+sky*(.038+.26*fres)+.67*shine;
+    return float4(lerp(pane.rgb,image,scour),lerp(pane.a,1.,cover));
+   }
    struct mesh{float4 vertex:POSITION;float3 normal:NORMAL;float4 c:COLOR;float2 kind:TEXCOORD0;};
    struct screen{float4 pos:SV_POSITION;float3 wp:TEXCOORD0;float3 n:TEXCOORD1;float2 kind:TEXCOORD2;float4 uv:TEXCOORD3;float4 c:COLOR;};
    screen vert(mesh i){
@@ -41,7 +69,12 @@ Shader "Lane/Dew"{
     float3 env=lerp(float3(.412,.866,.136),sky,smoothstep(-.027,.047,R.y));
     float shine=pow(saturate(dot(R,normalize(float3(-.641,1.,-.43)))),89.);
     if(i.kind.x<110.5){
-     return float4(pane*(.81+.192*N.y)+sky*(.14+.352*fres)+shine,.127+.22*fres+.266*shine);
+     float4 glass=float4(pane*(.81+.192*N.y)+sky*(.14+.352*fres)+shine,.127+.22*fres+.266*shine);
+     if(_ChannelLoss.x>.001){
+      float3 local=mul(unity_WorldToObject,float4(i.wp,1.)).xyz;
+      return detuned(local,sky,fres,shine,glass);
+     }
+     return glass;
     }
     clip(dot(N,V));
     float3 eyeN=mul((float3x3)UNITY_MATRIX_V,N);

@@ -5,41 +5,7 @@ public static partial class BuildLane
 {
     static partial class Orbital
     {
-        public static void Create(Transform root){
-            Random.InitState(196508);
-            Folder("61   Living tomorrow",root);
-            Breakfast();
-            HouseFourteen();
-            EndWall();
-            Flats(-1,-15,-1.6f,0);
-            Flats(1,-15,-1.6f,1);
-            Flats(-1,9.1f,19.4f,2);
-            Flats(1,9.76f,20.77f,3);
-            SodaBar();
-            Flats(1,20.77f,31.953f,4);
-            Flats(-1,30.664f,41.19f,5);
-            Flats(1,31.953f,43.32f,6);
-            RoofGarden(-1,41.19f);
-            RoofGarden(1,43.32f);
-            Folder("62   Garden lane",root);
-            Outlook();
-            SaucerLamp(2.565f,10.659f,1);
-            SaucerLamp(-2.633f,17.668f,-1);
-            SaucerLamp(2.547f,28.747f,1);
-            SaucerLamp(-2.512f,38.699f,-1);
-            SaucerLamp(2.759f,46.873f,1);
-            Palm(-2.136f,7.983f,8.196f,.267f,0);
-            Palm(2.294f,19.279f,7.55f,-.213f,1);
-            Palm(-2.114f,32.123f,6.181f,.375f,2);
-            Palm(2.184f,44.262f,7.013f,-.314f,3);
-            Palm(-5.341f,47.42f,5.976f,1.21f,4);
-            Folder("63   Constellation Gardens",root);
-            Parkway();
-            Guideway(root);
-            Folder("64   City of the fair",root);
-            Horizon();
-            root.GetComponent<Skyrail>().Pose(0);
-        }
+        public static void Create(Transform root)=>Meridian.Tomorrow(root);
         static void Lot(string label,int side,float z,float x=3.324f){
             Begin("OR "+label,side*x,G(z),z,-90*side);
         }

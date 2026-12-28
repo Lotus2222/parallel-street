@@ -10,6 +10,10 @@ public sealed class Brook : MonoBehaviour
     public List<Vector3> rests=new List<Vector3>();
     public void Float(Transform t,float s){drops.Add(t);points.Add(t.localPosition);sizes.Add(s);}
     public void Swim(Transform t,float r){fish.Add(t);shoal.Add(t.localPosition);reach.Add(r);}
+    // Only the first three fish belong to the CRT. Their animation loses
+    // frames before the signal disappears. Fish in floating bubbles stay live.
+    internal float channelLoss;
+    float heldFrame;
     void OnEnable(){SetTime(Time.timeSinceLevelLoad);}
     void Update(){SetTime(Time.timeSinceLevelLoad);}
     public void SetTime(float t){
@@ -32,11 +36,12 @@ public sealed class Brook : MonoBehaviour
             drops[j].localPosition=points[j]+r*new Vector3(.414f*Mathf.Sin(k*.726f),
                 .679f*Mathf.Sin(k)+.217f*Mathf.Cos(k*.621f),.293f*Mathf.Cos(k*.637f));
         }
+        float delay=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.08f,.58f,channelLoss));
+        if(delay<=0||t<heldFrame||(channelLoss<.51f&&t-heldFrame>.57f*delay))heldFrame=t;
         for(int j=0;j<fish.Count;j++){
-            float a=(.724f+.069f*(j%4))*t+j*2.671f;
+            float a=(.724f+.069f*(j%4))*(j<3?heldFrame:t)+j*2.671f;
             float r=reach[j],s=Mathf.Sin(a);
-            float front=j<3?.064f+.063f*Mathf.Pow(Mathf.Abs(s),12):0;
-            fish[j].localPosition=shoal[j]+r*new Vector3(s,.201f*Mathf.Sin(2*a),-.213f*Mathf.Cos(a))+Vector3.forward*front;
+            fish[j].localPosition=shoal[j]+r*new Vector3(s,.201f*Mathf.Sin(2*a),-.213f*Mathf.Cos(a));
             fish[j].localRotation=Quaternion.Euler(0,Mathf.Atan2(-s*.223f,Mathf.Cos(a))*Mathf.Rad2Deg,6*Mathf.Cos(2*a));
         }
     }

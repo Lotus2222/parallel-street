@@ -1,15 +1,21 @@
 // An inclined ring plane and a shaded sphere share a tangent frame on the sky.
 // Test the depth of the disc before shading the rings crossing the planet.
 float3 orbitSky(float3 v,float up){
-    float3 blue=lerp(float3(1.,.918,.726),float3(.146,.707,.808),1.-exp(-5.23*up));
-    blue=lerp(blue,float3(.043,.318,.596),smoothstep(.238,.95,up));
+    float3 blue=lerp(float3(1.,.898,.737),float3(.198,.531,.749),1.-exp(-5.23*up));
+    blue=lerp(blue,float3(.076,.219,.444),smoothstep(.238,.95,up));
     float back=pow(saturate(dot(v,normalize(float3(-.495,1.,-.725)))),5.);
     blue+=back*float3(.46,.246,.093);
+    // High-altitude vapour trails beyond the fair (angular width in sky space).
     float3 sky=blue;
-    float3 axis=normalize(float3(.041,.342,1));
+    float2 jet=v.xy/max(v.z,.001);
+    float wake=jet.y-.299*jet.x-.415;
+    float fade=step(.01,v.z)*smoothstep(-1.11,-.19,jet.x)*(1.-smoothstep(.62,.92,jet.x));
+    sky+=float3(.23,.197,.167)*fade*(1.-smoothstep(.0006,.0031+.002*saturate(.2-jet.x),abs(wake)));
+    sky+=float3(.135,.119,.099)*fade*(1.-smoothstep(.0006,.0032,abs(wake-.006)));
+    float3 axis=normalize(float3(.129,.475,1));
     float3 right=normalize(cross(float3(0,1,0),axis));
     if(dot(v,axis)>.91){
-        float2 q=float2(dot(v,right),dot(v,cross(axis,right)))/(.092*dot(v,axis));
+        float2 q=float2(dot(v,right),dot(v,cross(axis,right)))/(.056*dot(v,axis));
         q=mul(float2x2(.937,.349,-.349,.937),q);
         float r=length(q);
         float z=sqrt(saturate(1.-r*r));

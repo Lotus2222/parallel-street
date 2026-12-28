@@ -3,6 +3,40 @@ using V=UnityEngine.Vector3;
 
 public static partial class BuildLane
 {
+    // The forward vector of the inner flight points uphill in -Z. Use a
+    // right-handed frame on BOTH flights. A reversed closed box otherwise
+    // lets its far wall, stair edges and the shadow pass show through.
+    static void StairBand(V centre,V flight,float halfWidth,float halfHeight,int col,int kind){
+        V x=V.right*(Mathf.Sign(flight.z)*halfWidth),y=V.up*halfHeight;
+        PlainBox(centre,x,y,flight*.5f,col,kind);
+        // Bake the inclined profile, not a solid rectangle blocking the whole stairwell.
+        const int slices=32;
+        for(int j=0;j<slices;j++)
+            Mass(centre+flight*((j+.5f)/slices-.5f),x,y,flight*(.5f/slices),kind);
+    }
+    static void Treads(V start,V pitch,float width,int count){
+        V half=V.right*(Mathf.Sign(pitch.z)*width*.5f);
+        V advance=V.forward*(pitch.z/count);
+        // A single sawtooth section. The lighter nosing and riser are adjacent
+        // parts of the same surface, with no overlaid faces or open slits.
+        void Span(V a,V b,int c){
+            Quad(a-half,b-half,b+half,a+half,c,cast);
+        }
+        for(int j=0;j<count;j++){
+            V a=start+pitch*(j/(float)count),b=start+pitch*((j+1f)/count);
+            V lip=b-advance;
+            Span(a,lip-V.up*.038f,ash);
+            Span(lip-V.up*.038f,lip-V.up*.008f,pale);
+            Span(lip-V.up*.008f,lip+advance*.029f,pale);
+            Span(lip+advance*.029f,lip+advance*.18f,pale);
+            Span(lip+advance*.18f,b,ash);
+            // Cap the exposed side of the steps down to the stringer.
+            V low=a-V.up*.108f, high=b-V.up*.108f;
+            Quad(low+half,lip+half,b+half,high+half,ash,cast);
+            Quad(low-half,high-half,b-half,lip-half,ash,cast);
+        }
+    }
+
     // One run between successive inhabited decks. The solid balustrade
     // follows the stair pitch, so the landings read as folds in one ribbon.
     static void FoldedStair(int id,int side,float at,float baseY,float edge,int flights){
@@ -16,12 +50,12 @@ public static partial class BuildLane
             float y=baseY+i*story,sign=i%2==0?1:-1;
             float a=at+(i%2)*run, b=a+run*sign,mid=a-sign*pad*.5f;
             B(x,y-.149f,mid,width,.298f,pad,ash,form);
-            B(xx,y+.31f,mid,.19f,1.03f,pad,lime,form);
-            B(xx,y+.848f,mid,.212f,.048f,pad+.021f,pale,cast);
+            B(xx,y+.407f,mid,.19f,.814f,pad,lime,form);
+            B(xx,y+.838f,mid,.212f,.048f,pad,pale,cast);
             V end=new V(xx,y+1.028f,a-pad*sign);
             Tube(end,new V(xx,y+1.028f,a),.026f,enamel,metal,10);
             Tube(end,end-V.up*.21f,.026f,enamel);
-            B(x,y+.453f,a-(pad-.077f)*sign,width,.91f,.16f,lime,form);
+            B(x+side*.095f,y+.432f,a-(pad-.08f)*sign,width-.19f,.864f,.16f,lime,form);
             Tube(end,end+V.right*(width-.19f)*side,.026f,enamel);
             V inside=end+V.right*(width-.19f)*side;
             Tube(inside,inside-V.up*.19f,.023f,enamel);
@@ -32,15 +66,12 @@ public static partial class BuildLane
             float axis=outer+side*lane*.5f, curb=outer+side*.095f;
             V pitch=new V(0,story,sign*run);
             V rail=new V(curb,y+1.028f,a);
-            V center=new V(axis,y-.214f,a)+pitch*.5f;
-            Box(center,V.right*lane*.5f,V.up*.128f,pitch*.5f,soffit,form);
-            for(int j=0;j<steps;j++){
-                float h=y+story*(j+1f)/steps, u=a+(j+.5f)*run/steps*sign;
-                B(axis,h-.137f,u,lane-.028f,.274f,run/steps+.001f,ash,cast);
-                B(axis,h-.02f,u-sign*.115f,lane-.023f,.039f,.061f,pale,cast);
-            }
-            Box(new V(curb,y+.24f,a)+pitch*.5f,V.right*.095f,V.up*.588f,pitch*.5f,lime,form);
-            Box(new V(curb,y+.846f,a)+pitch*.5f,V.right*.106f,V.up*.024f,pitch*.5f,pale,cast);
+            V start=new V(axis,y,a);
+            V middle=start+pitch*.5f;
+            StairBand(middle-V.up*.185f,pitch,lane*.5f,.113f,soffit,form);
+            Treads(start,pitch,lane-.036f,steps);
+            StairBand(new V(curb,y+.371f,a)+pitch*.5f,pitch,.095f,.443f,lime,form);
+            StairBand(new V(curb,y+.838f,a)+pitch*.5f,pitch,.106f,.024f,pale,cast);
             Tube(rail,rail+pitch,.028f,enamel,metal,10);
             V other=rail+V.right*side*(lane-.154f);
             Tube(other,other+pitch,.026f,steel);
@@ -63,8 +94,8 @@ public static partial class BuildLane
             if(j==1)B(x,baseY+story*.5f-1,z,width-.37f,story+2,.33f,ash,form);
         }
         // A solid plinth at the foot, screened services in the recess.
-        B(x,baseY-.57f,at-pad*.5f,width,1.01f,pad,ash,form);
-        B(x,baseY-.195f,at+1.24f,width-.16f,1.29f,2.48f,ash,form);
+        B(x,baseY-.731f,at-pad*.5f,width-.064f,.866f,pad-.032f,ash,form);
+        B(x,baseY-.537f,at+1.24f,width-.16f,.976f,2.48f,ash,form);
         for(int i=0;i<21;i++){
             float z=at+1.64f+i*.153f, y=story*(z-at)/run-.36f;
             B(side*(front+.294f),baseY+(y-.65f)*.5f,z,.086f,y+.65f,.055f,steel,metal);

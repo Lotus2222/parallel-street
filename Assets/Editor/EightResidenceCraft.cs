@@ -41,6 +41,7 @@ public static partial class BuildLane
             if(a%3!=0){
                 // Sliding lattice reveals the home rather than closing every bay.
                 for(int s=-1;s<=1;s+=2){
+                    if(ExchangeBay(a,s))continue;
                     float c=s*3.566f;
                     B(c,.978f,.618f,2.012f,.139f,1.031f,0xb27642,oak);
                     for(int j=-1;j<=1;j+=2)
@@ -52,6 +53,7 @@ public static partial class BuildLane
                     }
                 }
             }
+            KitchenGarden(a);
             V valve=At(-5.09f,.71f,1.347f);
             Tube(valve-V.forward*.29f,valve,.036f,bottle,rail);
             Loop(valve,V.right*.138f,V.up*.138f,.023f,terracotta,18);

@@ -76,7 +76,7 @@ public partial class Walk {
                     for(int j=0;j<n;j++)if(overlaps[j].transform.IsChildOf(street))blocked=true;
                     probes++;
                 }
-                if(blocked||Mathf.Abs(p.x)>2.88f||s*p.x<1.18f){
+                if(blocked||Mathf.Abs(p.x)>(w==StreetIndex.Moor?3.46f:2.88f)||s*p.x<1.18f){
                     if(failures<8)Debug.LogError("Clearance "+w+" "+p.ToString("F3"));
                     failures++;
                 }

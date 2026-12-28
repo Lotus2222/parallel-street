@@ -44,6 +44,18 @@ public static partial class BuildLane
                 Tube(V.up*(level-1.733f)+radial*.557f,V.up*level+radial*r,.084f,0x6b5866,microdistrict,6);
             }
         }
+        for(int k=0;k<2;k++){
+            float r=k==0?6.91f:5.81f,h=k==0?28.41f:35.37f;
+            Loop(V.up*h,V.right*r,V.forward*r,.102f,0x4b4152,44);
+            Loop(V.up*(h+.899f),V.right*r,V.forward*r,.064f,0x583d4c,44);
+            for(int i=0;i<22;i++){
+                float a=i*Mathf.PI/11;
+                V dir=new V(Mathf.Cos(a),0,Mathf.Sin(a)),p=V.up*h+dir*r;
+                Tube(p,p+V.up*.918f,.063f,0x55454d,microdistrict,6);
+                Tube(p,p-.97f*dir-V.up*.13f,.088f,0x605059,microdistrict,6);
+                if(k==0)Tube(p,p-dir*3.61f-V.up*3.42f,.128f,0x8b7070,microdistrict,6);
+            }
+        }
         B(0,68.23f,0,.886f,.867f,.86f,0xff4427,beacon);
         B(0,39.32f,-3.54f,.67f,.75f,.62f,0xff4e26,beacon);
         Finish(false);
@@ -56,10 +68,12 @@ public static partial class BuildLane
                 Microrayon("Ridge-"+row+"-"+a,x,z+R(-6,6),R(-14,14),top,Random.Range(9,15),row==0?8:7,false);
             }
         }
-        Microrayon("Reservoir west",-48,156,14,11.6f,14,10,true);
-        Microrayon("Reservoir sentinel",-28,142,-16,14.7f,5,12,true);
-        Microrayon("Reservoir east",54,149,-21,8.6f,17,9,true);
+        Microrayon("Reservoir west",-59,167,14,10.1f,14,10,true);
+        WaveHouse();
+        Microrayon("Reservoir east",41,155,-8,10.97f,12,9,true);
+        Microrayon("Reservoir stair",60.8f,139,72,5.22f,6,7,true);
         Microrayon("Reservoir east high",76,129,-16,15.2f,5,12,true);
+        Reception();
         Microrayon("Side flats",-47,106,32,-.16f,11,8,true);
         Microrayon("Side flats east",65,101,-24,-1.89f,8,7,true);
         Microrayon("Riverside",-2,178,3,3.76f,14,9,true);
@@ -101,7 +115,13 @@ public static partial class BuildLane
                 B(u,top+.654f,.674f,3.36f,1.47f,3.782f,0x9c8787,microdistrict);
                 if(close){
                     B(u,top+2.401f,.76f,.086f,2.54f,.086f,dark,microdistrict);
-                    B(u,top+3.286f,.76f,1.91f,.09f,.09f,dark,microdistrict);
+                    V head=new V(u,top+3.424f,.76f);
+                    V axis=new V(.894f,.067f,-.403f), boom=new V(.299f,0,.667f);
+                    Tube(head-axis*1.05f,head+axis*1.35f,.062f,dark,microdistrict,6);
+                    for(int i=0;i<4;i++){
+                        V fork=head+axis*(.731f*i-.941f);
+                        Tube(fork-boom,fork+boom,.047f,dark,microdistrict,5);
+                    }
                 }
             }
             if(j%4==2)B(u,top*.5f-13.95f,-6.01f,2.83f,top+27.79f,.51f,0x83625c,microdistrict);

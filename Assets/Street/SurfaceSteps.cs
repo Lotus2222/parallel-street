@@ -7,20 +7,51 @@ public partial class SummerSound
         Floor.Asphalt, Floor.Concrete, Floor.Asphalt, Floor.Wet, Floor.Brick,
         Floor.Stone, Floor.Concrete, Floor.Tile, Floor.Snow, Floor.Stone,
         Floor.Tile, Floor.Concrete, Floor.Brick, Floor.Tile,
-        Floor.Asphalt, Floor.Brick, Floor.Loam, Floor.Stone, Floor.Steel, Floor.Cork
+        Floor.Asphalt, Floor.Brick, Floor.Loam, Floor.Stone, Floor.Steel, Floor.Stone, Floor.Gravel,
+        Floor.Stone, Floor.Asphalt, Floor.Stone, Floor.Stone, // Portico, Haifeng, Moor, Futuro
+        Floor.Wet, // Impression Sunrise
+        Floor.Wet, // Sunshower
+        Floor.Stone, // Shambhala
+        Floor.Stone, // German Expressionism
+        Floor.Stone, // Bharata
+        Floor.Cork // Undertow
     };
+    // A cover is a specific target. Rails, drains and metal decking are
+    // steel too, but cannot supply the single missed step onto a lid.
+    internal static bool OnLid(int id,Vector3 at){
+        if(id==StreetIndex.Moor||id==StreetIndex.Futuro||id==9||id==count)return false;
+        float x=at.x,z=at.z;
+        return (x+.63f)*(x+.63f)+(z-5)*(z-5)<.129f||
+               (x-.76f)*(x-.76f)+(z-19)*(z-19)<.103f||
+               (x+.4f)*(x+.4f)+(z-39)*(z-39)<.141f;
+    }
     static Floor Surface(int id,Vector3 at){
         float x=at.x,z=at.z;
+        if(id==StreetIndex.Moor){
+            if(Mathf.Abs(x)<2.04f)
+                return z>=FellGround.BridgeStart&&z<=FellGround.BridgeEnd?Floor.Wet:Floor.Stone;
+            return Floor.Loam;
+        }
         if(id==9)return Floor.Snow;
         if(id==count)return Floor.Cork;
-        bool disc=(x+.63f)*(x+.63f)+(z-5)*(z-5)<.129f||
-                  (x-.76f)*(x-.76f)+(z-19)*(z-19)<.103f||
-                  (x+.4f)*(x+.4f)+(z-39)*(z-39)<.141f;
-        if(disc)return Floor.Steel;
+        if(id==StreetIndex.Futuro)return z>=46.5f?Floor.Steel:Mathf.Abs(x)>2.33f?Floor.Gravel:Floor.Stone;
+        if(OnLid(id,at))return Floor.Steel;
+        if(id==StreetIndex.Sunshower)return Floor.Wet;
+        if(id==StreetIndex.Shambhala)return Floor.Stone;
         float drain=Mathf.Repeat(z+15+(x<0?0:4),9);
         if(Mathf.Abs(x)>2.05f&&Mathf.Abs(x)<2.32f&&drain>.06f&&drain<.57f)return Floor.Steel;
+        if(id==StreetIndex.Zone){
+            float center=MarshTrack.Axis(z);
+            if(MarshTrack.Rail(x,z))return Floor.Steel;
+            if(Mathf.Abs(x)>2.28f)return Floor.Loam;
+            if(Mathf.Abs(x-center)<1.05f&&MarshTrack.Sleepers(z))return Floor.Boards;
+            if(MarshTrack.Wet(x,z))return Floor.Wet;
+            return Floor.Gravel;
+        }
+        if(id==StreetIndex.Haifeng)return Mathf.Abs(x)>2.32f?Floor.Concrete:Floor.Asphalt;
         if(id==StreetIndex.Shaft)return z>=38.5f||Mathf.Abs(x)>1.66f?Floor.Steel:Floor.Concrete;
-        if(id==StreetIndex.Paris&&Mathf.Abs(x)>2.33f)return Floor.Concrete;
+        if((id==StreetIndex.Empire||id==StreetIndex.Paris)&&Mathf.Abs(x)>2.33f)return Floor.Concrete;
+        if(id==StreetIndex.Sunrise)return Mathf.Abs(x)>2.32f?Floor.Stone:Floor.Wet;
         if(id==StreetIndex.Forest)return Mathf.Abs(x)<.72f?Floor.Gravel:Floor.Loam;
         if(id==StreetIndex.Orchard&&z>28&&z<32)return Floor.Boards;
         return floors[id-1];
@@ -38,6 +69,13 @@ public partial class SummerSound
         distance=0;
         Foot(false,true);
     }
+    public int ShoeContacts{get;private set;}
+    public int ShoeVariant{get;private set;}
+    public bool ShoeRunning{get;private set;}
+    internal void CaptureFoot(System.Action<string,float,float,float> marker){
+        var shoe=shoes[(next-1)%shoes.Length];
+        marker(shoe.clip.name,shoe.pitch,shoe.volume,shoe.panStereo);
+    }
     public void Track(float travel,bool fast){
         if(travel<=.0002f)return;
         distance+=travel;
@@ -45,6 +83,7 @@ public partial class SummerSound
         if(distance<interval)return;
         distance%=interval;
         Foot(fast,false);
+        ShoeContacts++;ShoeVariant=sampleId;ShoeRunning=fast;
     }
     float StepGain(bool fast,bool land)=>.255f*Steps*Steps*(land?1.35f:fast?1.09f:.86f);
     void Foot(bool fast,bool land){
@@ -56,6 +95,11 @@ public partial class SummerSound
         }
         last[land?2:side]=sampleId;
         var floor=Surface(world,transform.position);
+        if(world==StreetIndex.Zone&&floor==Floor.Wet){
+            Vector3 p=transform.position+ears.right*(land?0:side==0?-.083f:.083f);
+            Shader.SetGlobalVector(side==0?"_MarshLeft":"_MarshRight",
+                new Vector4(p.x,p.z,Time.timeSinceLevelLoad,land?1.26f:fast?1.13f:1));
+        }
         lastClip=soles[(int)floor,sampleId];
         lastGain=StepGain(fast,land)*(.906f+.143f*(float)rng.NextDouble());
         var shoe=shoes[next++%shoes.Length];

@@ -3,14 +3,14 @@ using V=UnityEngine.Vector3;
 
 public static partial class BuildLane
 {
-    static float Bend(float x)=>80.33f+1.88f*Mathf.Sin(x*.094f-.58f)+.045f*x;
+    static float Bend(float x)=>SignalTrolley.Road(x);
 
     static void LowerCourt(Transform root){
         Folder("25   Below the cinema",root);
         Random.InitState(417237);
         Begin("Linden lane");
         const float y=courtLevel;
-        for(int i=-86;i<86;i++){
+        for(int i=-118;i<109;i++){
             V Rim(float x,float advance,float h)=>new V(x,y+h,Bend(x)+advance);
             void Band(float a,float b,float h1,float h2,int c,int kind){
                 Quad(Rim(i,a,h1),Rim(i,b,h2),Rim(i+1,b,h2),Rim(i+1,a,h1),c,kind);
@@ -97,6 +97,7 @@ public static partial class BuildLane
         CourtLantern(4,47,1);
         CourtLantern(5,-9,0,102.8f);
         CourtLantern(6,-27,0,115.9f);
+        LastTrolley(root);
     }
 
     static void CourtPlanting(){
@@ -159,7 +160,7 @@ public static partial class BuildLane
         for(int i=0;i<98;i++){
             float x=R(-50,58);
             float z=Bend(x)+(i<58?R(-5.43f,-3.76f):R(5.42f,6.18f));
-            if((x>13 && x<30 && i>=58)||Mathf.Abs(x+5f)<1.6f)continue;
+            if((x>13 && x<30 && i>=58)||Mathf.Abs(x+6.4f)<4.83f)continue;
             Bush(new V(x,courtLevel+.37f,z),new V(1.03f,.618f,.77f),
                 Pick(0x66743e,0x648049,0x6c6743,0x406449),32,2.06f);
         }

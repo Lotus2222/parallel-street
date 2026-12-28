@@ -5,7 +5,7 @@ public static partial class BuildLane
 {
     static partial class Orbital
     {
-        static void Palm(float x,float z,float h,float lean,int id,float terrain=100){
+        internal static void Palm(float x,float z,float h,float lean,int id,float terrain=100){
             bool close=terrain>50;
             Begin("OR wind palm "+id,x,close?G(z):terrain,z);
             V Foot(float t)=>new V(lean*t*t,h*t,.253f*Mathf.Sin(t*4.32f));
@@ -136,6 +136,9 @@ public static partial class BuildLane
             Palm(11.21f,69.55f,8.839f,-1.12f,6,-12.45f);
             Palm(14.342f,64.8f,7.81f,-.723f,7,-11.669f);
             Palm(-16.58f,72.71f,8.47f,1.45f,8,-12.45f);
+            Mobile();
+        }
+        internal static void Mobile(){
             Begin("OR orbital mobile");
             V centre=new V(-2.136f,-9.754f,78.884f);
             Tube(centre-V.up*2.731f,centre,.354f,ivory,gel,20,.149f);

@@ -93,11 +93,12 @@ public static partial class BuildLane
         }
         static void GardenCity(){
             for(int j=-5;j<=5;j++){
-                float x=j*21.36f,z=96+Abs(j)*1.47f+R(0,3);
-                int n=new[]{6,5,8,4,6,3,5,4,6,4,5}[j+5];
+                if(j==0)continue;
+                float x=j*21.36f,z=96+Abs(j)*1.47f+R(0,3)+(j==1?3.76f:0);
+                int n=new[]{6,5,8,4,5,0,4,6,4,7,5}[j+5];
                 for(int f=0;f<n;f++){
                     float y=f*3.326f,d=z+f*1.056f;
-                    int c=(j+f)%4==3?0xc79253:0xf0e9ce;
+                    int c=(j+f)%4==3?0xc79253:j%3==-1?0x9fbb9b:j%3==1?0xe4b481:0xf0e9ce;
                     B(x,y+1.581f,d+5,18.31f,3.34f,10,c,wall);
                     B(x,y+.021f,d+3.611f,19.21f,.319f,13.758f,0xe3e6cf,wall);
                     B(x,y-.109f,d-3.27f,19.216f,.239f,.198f,bottle,rail);
@@ -144,6 +145,7 @@ public static partial class BuildLane
                 SolarRoof(At(x,h+1.086f,front-1.532f),18.253f,4.11f,10);
                 for(int l=0;l<6;l++)LowerTree(At(x-7.61f+l*2.941f,h+.09f,front+4.71f),R(2.3f,4.6f),Pick(0x347347,0x7d9c3c));
             }
+            Commons();
             for(int j=-7;j<=7;j++){
                 int count=Random.Range(3,7)+(j%3==0?2:0);
                 float x=j*22.611f,z=190+R(-7,12);

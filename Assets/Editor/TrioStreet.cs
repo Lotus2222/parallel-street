@@ -26,7 +26,7 @@ public static partial class BuildLane
             V axis=(b-a)*.5f,perp=V.Cross(axis,V.forward).normalized;
             Box((a+b)*.5f,axis,perp*(width*.5f),V.forward*(thick*.5f),c,k);
         }
-        static void Number14(float x,float y,float z,float size,int c,int k){
+        public static void Number14(float x,float y,float z,float size,int c,int k){
             void Line(float a,float b,float u,float v){
                 Span(new V(x-a*size,y+b*size,z),new V(x-u*size,y+v*size,z),size*.103f,.018f,c,k);
             }

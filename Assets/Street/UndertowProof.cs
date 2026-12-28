@@ -79,6 +79,7 @@ public partial class Walk
         OpenSettings();
         yield return null;
         Require(Worlds==StreetIndex.Total&&selected==source&&World==Unlisted&&views.Length==Worlds,"list length");
+        Require(MenuSubtitle=="earth-404","hidden address");
         Snap(path,"Menu",1600);
         for(int i=0;i<12;i++)TapTab(i*.2);
         Require(taps==0&&World==Unlisted,"Tab in settings");
@@ -112,7 +113,7 @@ public partial class Walk
         Require(falling,"inclusive timing");
         OpenSettings();Require(World==Unlisted&&!falling,"Esc while falling");
         Press(12);CloseSettings(true);
-        Require(World==12&&!settingsOpen,"leave via menu");
+        Require(World==12&&!settingsOpen&&MenuSubtitle!="earth-404","leave via menu");
         Place(new Vector3(.21f,-.072f*9+.02f,9),12,5);
         for(int i=0;i<25;i++)Advance(Vector3.zero,false,i==17,1f/60);
         Require(jumping,"jump before entry");

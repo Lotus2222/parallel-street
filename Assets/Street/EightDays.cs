@@ -16,15 +16,36 @@ public partial class Walk
         new Daylight(-.47f,-.48f,-1,0xffda9a,0x86aabc,0xafa19e,0xb78646,0x917d67,.0062f),
         new Daylight(.31f,-1,.7f,0xffc5d8,0x7562bf,0xc6add4,0x675b69,0xf7dccd,.011f),
         new Daylight(-.44f,-1,.25f,0xc9d3d3,0x657987,0x9daaad,0x514f46,0x515962,.007f),
-        new Daylight(.42f,-1,.84f,0xd2ece7,0x207ca6,0xa8bfbe,0x917952,0xcda875,.00368f),
+        new Daylight(.365f,-1,.542f,0xf9edd2,0x236c96,0x9ab3b7,0xaa8a5c,0xc6b589,.00438f),
         new Daylight(.32f,-.82f,-1,0xb0c7bd,0x425b63,0x8d927d,0xa38448,0x68553c,.0087f),
         new Daylight(-.37f,-.78f,-1,0xe8e8e8,0x787878,0xa2a2a2,0x929292,0x929292,.0041f),
-        new Daylight(.168f,-1,-.29f,0x344548,0x536767,0x5e6770,0xe6a15f,0x636768,.017f)
+        new Daylight(.168f,-1,-.29f,0x344548,0x536767,0x5e6770,0xe6a15f,0x636768,.017f),
+        new Daylight(.14f,-.89f,.427f,0xb6d9ec,0x649bc3,0x132332,0x0c141c,0x202732,.0029f),
+        new Daylight(-.522f,-.904f,-.418f,0xc1c3b4,0x899896,0x85887b,0xe4d8ad,0x5b5b47,.0154f),
+        new Daylight(-.737f,-.264f,-.556f,0xffdd80,0x103d41,0x242a32,0xffdea0,0xdb913a,.0014f),
+        new Daylight(-.137f,-.348f,-1f,0xffdab0,0x465f73,0x889aa4,0xffb577,0x433f3b,.00875f),
+        new Daylight(.42f,-.63f,-1,0xb2b9b2,0x414e5c,0x8e969c,0xe2c89a,0x444549,.0051f),
+        new Daylight(-.81f,-.673f,.326f,0xffdcc5,0x67b2dd,0xa6a8da,0xffecb9,0xf1bf88,.00208f),
+        new Daylight(.358f,-.094f,-.934f,0x9dadb3,0xa9b5b7,0xa4adb6,0xe6a581,0x96988e,.029f),
+        new Daylight(.345f,-.465f,.939f,0xf7efe1,0x418ecc,0x86a4ae,0xffdc84,0x53594d,.0068f),
+        new Daylight(.498f,-.691f,.972f,0xe2c8bd,0x235970,0x797987,0xffce83,0x876c51,.0035f),
+        new Daylight(-.58f,-.53f,.71f,0x807781,0x4b5061,0x948279,0xf8d998,0x8d8583,.0015f),
+        new Daylight(.538f,-.556f,.87f,0xe2cfae,0x69b2cf,0x9db1b4,0xffdfa0,0xbc8960,.0031f),
     };
     void SetDay(int world){
         int id=world<StreetIndex.FirstExtra?0:1+StreetIndex.Style(world);
         Shader.SetGlobalFloat("_Season",id);
+        if(world==StreetIndex.Sunrise&&dawnPaint)Shader.SetGlobalTexture("_DawnPaint",dawnPaint);
+        else if(Shader.GetGlobalTexture("_DawnPaint"))Shader.SetGlobalTexture("_DawnPaint",null);
+        FellAtmosphere(world);
+        if(world==StreetIndex.Sunshower)LightSunshower();
+        if(world==StreetIndex.Shambhala)LightRidge();
+        if(world==StreetIndex.Bharata)LightBharata();
         if(id==0)return;
+        if(world==StreetIndex.Futuro&&streetPaving)streetPaving.enabled=false;
+        if(world==StreetIndex.Haifeng)BindHaifeng();
+        if(world==StreetIndex.Zone)Shader.SetGlobalVectorArray("_Sumps",MarshTrack.Pools);
+        if(world==StreetIndex.Empire)Shader.SetGlobalVectorArray("_CanalLights",CanalLights);
         if(world==StreetIndex.Shaft)Shader.SetGlobalTexture("_ShaftPrint",shaftPrint);
         if(world==StreetIndex.Paris)Shader.SetGlobalTexture("_ParisPrint",parisPrint);
         Daylight d=days[world-StreetIndex.FirstExtra];

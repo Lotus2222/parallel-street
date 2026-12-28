@@ -45,6 +45,39 @@ public static partial class BuildLane
             }
             Done(false);
         }
+        // A continuous rolled section runs from the back of the case over
+        // the lip, into the glass pocket. All rings share the same corner arcs.
+        static void Cabinet(){
+            const int n=12;
+            V[] last=null;
+            void Ring(float w,float h,float r,float depth,int colour){
+                V[] next=new V[4*(n+1)];
+                for(int i=0;i<4;i++){
+                    V center=new V((i==0||i==3?1:-1)*(w*.5f-r),.879f+(i<2?1:-1)*(h*.5f-r),depth);
+                    for(int j=0;j<=n;j++){
+                        float a=(i+(float)j/n)*Mathf.PI*.5f;
+                        next[i*(n+1)+j]=center+new V(Mathf.Cos(a),Mathf.Sin(a),0)*r;
+                    }
+                }
+                if(last!=null)for(int i=0;i<next.Length;i++){
+                    int j=(i+1)%next.Length;
+                    Quad(last[i],last[j],next[j],next[i],colour,ceramic);
+                }else for(int i=0;i<next.Length;i++)Face(new V(0,.879f,depth),next[(i+1)%next.Length],next[i],colour,ceramic);
+                last=next;
+            }
+            Ring(1.15f,.94f,.19f,-.742f,0x956587);
+            Ring(1.24f,1.01f,.21f,-.718f,0xb37597);
+            Ring(1.66f,1.305f,.238f,-.18f,0xe19bb3);
+            Ring(1.734f,1.355f,.236f,.214f,0xffdae1);
+            Ring(1.728f,1.346f,.227f,.312f,0xffe6e6);
+            Ring(1.688f,1.31f,.21f,.368f,0xffedec);
+            Ring(1.654f,1.29f,.198f,.392f,0xffe7e8);
+            Ring(1.479f,1.025f,.158f,.394f,0xfce4e8);
+            Ring(1.446f,.996f,.147f,.382f,0xe6bdd1);
+            Ring(1.412f,.964f,.129f,.369f,0x92698b);
+            Ring(1.388f,.946f,.119f,.344f,0x383751);
+            Ring(1.386f,.944f,.118f,.299f,0x113147);
+        }
         static void Aquarium(){
             V p=new V(-3.331f,G(4.45f)+.762f,3.934f);
             Begin("AQ deep sleep",p.x,p.y,p.z,123);
@@ -52,26 +85,23 @@ public static partial class BuildLane
             // Flared translucent shell, an inset display and a split ring stand.
             Tray(0,.072f,-.061f,1.074f,.131f,.869f,.367f,white);
             Pod(new V(0,.164f,-.136f),.482f,.166f,.372f,0x8281ba,gloss);
-            Panel(0,.821f,-.351f,1.736f,1.324f,.829f,.294f,0xde68a8,gloss,.278f);
-            Panel(0,.806f,-.082f,1.789f,1.389f,.48f,.241f,0xfce6ef,ceramic,.143f);
-            Panel(0,.858f,.11f,1.534f,1.089f,.102f,.137f,0xb07399,ceramic);
-            Panel(0,.873f,.143f,1.482f,1.017f,.072f,.124f,0x7897ac);
-            Panel(0,.873f,.178f,1.421f,.969f,.071f,.109f,0x058bc8,tank);
+            Cabinet();
+            Panel(0,.879f,.28f,1.417f,.974f,.04f,.12f,0x058bc8,tank);
             for(int j=-1;j<=1;j+=2){
-                Panel(j*.655f,.262f,.173f,.228f,.139f,.078f,.058f,0xd64291,gloss);
-                for(int k=0;k<5;k++)B(j*.655f+(k-2)*.031f,.262f,.216f,.011f,.076f,.017f,0x6e4778);
-                for(int k=0;k<11;k++)B(j*.858f,.421f+k*.076f,-.369f,.028f,.016f,.208f,0x6d587b);
+                Panel(j*.608f,.299f,.393f,.211f,.081f,.022f,.058f,0xd64291,gloss);
+                for(int k=0;k<5;k++)B(j*.608f+(k-2)*.031f,.299f,.408f,.011f,.051f,.014f,0x6e4778);
+                for(int k=0;k<11;k++)B(j*.805f,.475f+k*.076f,-.19f,.028f,.016f,.208f,0x6d587b);
             }
-            Panel(-.029f,.296f,.179f,.551f,.041f,.039f,.018f,ink);
-            Pod(new V(.371f,.264f,.197f),.053f,.053f,.035f,lime,button);
-            LeafMark(new V(0,1.413f,.128f),.038f,sky);
+            Panel(-.029f,.302f,.395f,.551f,.041f,.039f,.018f,ink);
+            Pod(new V(.371f,.298f,.393f),.053f,.053f,.035f,lime,button);
+            LeafMark(new V(0,1.479f,.396f),.038f,sky);
             for(int i=0;i<42;i++){
                 float u=R(-.619f,.628f);
-                Spray(new V(u,.412f,.229f),new V(.048f,R(.034f,.121f)+Mathf.Abs(u*u)*.293f,.039f),.017f,Pick(teal,0x26d779,0xb6e834));
+                Spray(new V(u,.411f,.305f),new V(.048f,R(.034f,.121f)+Mathf.Abs(u*u)*.293f,.039f),.017f,Pick(teal,0x26d779,0xb6e834));
             }
             for(int i=0;i<21;i++){
                 float r=R(.005f,.019f);
-                Pod(new V(R(-.654f,.647f),R(.52f,1.292f),.231f),r,r,r,0x8bf3ff,lit,7);
+                Pod(new V(R(-.654f,.647f),R(.52f,1.292f),.305f),r,r,r,0x8bf3ff,lit,7);
             }
             Tray(.001f,.048f,.557f,1.135f,.094f,.369f,.073f,pearl);
             for(int i=0;i<14;i++)for(int j=0;j<4;j++){
@@ -87,9 +117,15 @@ public static partial class BuildLane
             Panel(0,.879f,.357f,1.407f,.96f,.02f,.127f,0x1e99d8,acrylic);
             Gleam(new V(-.543f,1.252f,.383f),.076f);
             Done();
-            Fish(machine,new V(-.184f,.893f,.289f),.342f,.263f,0);
-            Fish(machine,new V(.207f,1.151f,.274f),.217f,.168f,1);
-            Fish(machine,new V(.266f,.686f,.291f),.259f,.243f,2);
+            // Flatten only the three images inside the tube. The air bubbles
+            // keep full-depth fish, and the whole PC can be viewed side-on.
+            var phosphor=new GameObject("AQ phosphor depth").transform;
+            phosphor.SetParent(machine,false);
+            phosphor.localPosition=new V(0,0,.316f);
+            phosphor.localScale=new V(1,1,.05f);
+            Fish(phosphor,new V(-.184f,.893f,.289f),.342f,.263f,0);
+            Fish(phosphor,new V(.207f,1.151f,.274f),.217f,.168f,1);
+            Fish(phosphor,new V(.266f,.686f,.291f),.259f,.243f,2);
         }
         static void Orb(V p,float radius,int index,bool populated=false,float sway=1f){
             Transparent("dew "+index,p);

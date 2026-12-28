@@ -28,6 +28,7 @@ public static partial class BuildLane
         Folder("32   Under the eaves",root);
         AlleyFittings();
         HangingSigns();
+        QuayNetwork();
         PortBasin(root);
         Downpour(root);
     }
@@ -96,6 +97,7 @@ public static partial class BuildLane
             }
         }
         PortShop(s,w,mid,fit,id,trim);
+        PortFrontage(id,s,w,fit,trim);
         if(id==8)NumberFourteen();
         // The end gable turns towards the water. Return windows and risers
         // stay visible when standing flush against the parapet.

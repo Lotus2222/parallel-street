@@ -2,7 +2,7 @@
 float _Clockhaven;
 float gasSpill(float3 p,float x,float z,float y){
     float3 q=p-float3(x,y-.072*z,z);
-    return 1./(1.+dot(q,q)*1.24);
+    return LinePower(x,z)/(1.+dot(q,q)*1.24);
 }
 float3 gasGlow(float3 p,float3 N,float ground){
     float lamp=gasSpill(p,2.322,4.37,2.711)+gasSpill(p,-2.34,8.25,3.44)
@@ -10,7 +10,7 @@ float3 gasGlow(float3 p,float3 N,float ground){
           +gasSpill(p,2.37,34.28,3.44)+gasSpill(p,-2.34,45.77,3.44);
     float3 win=(p-float3(-2.956,1.393,3.715))*float3(.61,.68,.297);
     float3 glass=(p-float3(3.45,.35,23.14))*float3(.652,.765,.28);
-    float panes=.58/(.826+dot(win,win))+.52/(.915+dot(glass,glass));
+    float panes=.58*LinePower(-2.956,3.715)/(.826+dot(win,win))+.52*LinePower(3.45,23.14)/(.915+dot(glass,glass));
     return float3(1.,.517,.193)*(lamp*2.01+panes*.714)*(.774+.174*saturate(N.y));
 }
 float3 granite(float3 p,float low,float grain,float d,float3 E,float3 lights){

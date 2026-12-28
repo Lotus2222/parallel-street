@@ -40,9 +40,11 @@ public static partial class BuildLane
         data.SetVertices(pts);data.SetNormals(normals);data.SetUVs(0,ids);data.SetColors(paint);
         data.SetTriangles(idx,0);data.RecalculateBounds();
         string path=cache+group.name+".asset";
-        var old=AssetDatabase.LoadAssetAtPath<Mesh>(path);
-        if(old){EditorUtility.CopySerialized(data,old);Object.DestroyImmediate(data);data=old;}
-        else AssetDatabase.CreateAsset(data,path);
+        if(!studyOnly){
+            var old=AssetDatabase.LoadAssetAtPath<Mesh>(path);
+            if(old){EditorUtility.CopySerialized(data,old);Object.DestroyImmediate(data);data=old;}
+            else AssetDatabase.CreateAsset(data,path);
+        }
         group.gameObject.AddComponent<MeshFilter>().sharedMesh=data;
         var mr=group.gameObject.AddComponent<MeshRenderer>();
         mr.sharedMaterial=mat; mr.shadowCastingMode=shadow?ShadowCastingMode.TwoSided:ShadowCastingMode.Off;

@@ -61,11 +61,13 @@ public static partial class BuildLane
             }
         }
         DockDetails();
+        WharfMarket();
         Finish(false);
         Begin("High water");
         Quad(new V(-147,-12.23f,62.8f),new V(-147,-12.23f,90),new V(147,-12.23f,90),new V(147,-12.23f,62.8f),0x346766,canal);
         group.gameObject.layer=29;Finish(false);
 
+        IceLaunch();
         Begin("Harbour line viaduct",0,0,93.8f,-6);
         B(0,-4.33f,0,207,1.17f,5.76f,0x696d6c,cement);
         B(0,-4.635f,-2.77f,207,.13f,.48f,0x9a7855,alloy);
@@ -123,7 +125,7 @@ public static partial class BuildLane
         }
         HarbourBlock("Left mooring",-37,69,33,23,16.93f,0);
         HarbourBlock("North lift",43,72,-32,24,25.75f,0);
-        HarbourBlock("Exchange",7,202,-12,24.83f,58.36f,4);
+        RelayExchange();
         HarbourBlock("Waterworks",-44,174,8,17.28f,45,4);
         foreach(Transform piece in parent)piece.gameObject.layer=30;
     }
@@ -244,6 +246,7 @@ public static partial class BuildLane
         float pole=type==4?14.3f:R(3.1f,8.1f);
         B(w*.145f,y+pole*.5f,0,.257f,pole,.24f,0x66716f,docks);
         if(row==0){
+            HarbourWindows(w,y,front,x,type);
             // Utilities collect along the party walls. Each group ends in a
             // rooftop tank, a stair enclosure or a shallow service gallery.
             float u=w*(x>0?-.373f:.348f);

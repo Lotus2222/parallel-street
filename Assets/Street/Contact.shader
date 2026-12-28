@@ -30,7 +30,22 @@ Shader "Lane/Contact"{
       if(_MainTex_TexelSize.y<0)uv.y=1.-uv.y;
     #endif
     float d=depth(uv);
+    if(abs(_Season-16.)<.25){
+        // A depth discontinuity produces one line, on its near side only.
+        // The two-sided finite difference rejects the gradient of the sand itself.
+        float2 px=abs(_MainTex_TexelSize.xy)*clamp(_ScreenParams.y/960.,.84,1.75);
+        float a=depth(uv+float2(px.x,0)),b=depth(uv-float2(px.x,0));
+        float c=depth(uv+float2(0,px.y)),e=depth(uv-float2(0,px.y));
+        float gap=max(max(a,b),max(c,e))-d;
+        float jump=max(abs(a+b-2*d),abs(c+e-2*d));
+        float w=max(.004,.0024*d);
+        float ink=smoothstep(w,w*4.,min(gap,jump))*(1.-smoothstep(135.,350.,d));
+        float grain=frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5;
+        col=lerp(col,min(col,float3(.14,.164,.253)),ink*lerp(.72,.42,smoothstep(45.,160.,d)));
+        return float4(col+.013*grain,1.);
+    }
     float court=max(max(saturate(_Trio),max(_LaneDusk,_Jacaranda)),max(_Clockhaven,max(_Rime,max(_Orbit,_Aero))))*smoothstep(34.,51.,_WorldSpaceCameraPos.z);
+    if(_Season>13.5) court=smoothstep(32.,48.,_WorldSpaceCameraPos.z);
     if(d<44.+court*47.){
      float2 vs=2./float2(unity_CameraProjection._m00,abs(unity_CameraProjection._m11));
      float2 px=abs(_MainTex_TexelSize.xy);
@@ -49,7 +64,8 @@ Shader "Lane/Contact"{
      }
      float weight=1.-smoothstep(25.,44.,d);
      weight=max(weight,court*.88*(1.-smoothstep(55.,91.,d)));
-     col*=1.-.73*saturate(sum*.16)*weight;
+     if(abs(_Season-19.)<.25)weight*=1.-smoothstep(17.,39.,d);
+     col*=1.-(abs(_Season-17.)<.25?.125:.73)*saturate(sum*.16)*weight;
     }
     float2 x=uv-.5;
     if(_Trio>.5){
@@ -75,7 +91,8 @@ Shader "Lane/Contact"{
      col=col*1.018-.009;
     }
     if(_Orbit>.5){
-     col=col*float3(1.024,1.013,.996)+float3(.009,.012,.013);
+     col=(col-.38)*float3(1.083,1.055,1.031)+float3(.412,.397,.382);
+     col+=float3(.017,.015,.021)*(1.-smoothstep(.03,.29,dot(col,float3(.33,.55,.12))));
      col+=.011*(frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5);
     }
     if(_Clockhaven>.5){
@@ -85,7 +102,10 @@ Shader "Lane/Contact"{
      col+=.013*(frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5);
     }
     if(_Rainport>.5){
-     col+=tex2D(_Veil,i.uv).rgb*.59+tex2D(_Halo,i.uv).rgb*.49;
+     col+=tex2D(_Veil,i.uv).rgb*.56+tex2D(_Halo,i.uv).rgb*.51;
+     float density=dot(col,float3(.28,.6,.12));
+     col+=float3(.001,.009,.012)*(1.-saturate(density*3.));
+     col=lerp(col,col*float3(1.056,1.026,.932),smoothstep(.28,.9,density));
      float dust=frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))));
      col+=(dust-.5)*.013;
      col*=1.024-.461*dot(x,x);
@@ -116,8 +136,64 @@ Shader "Lane/Contact"{
      col=lerp(col,slip,.48*_FallMask);
      col=lerp(col,float3(.018,.015,.054),saturate(_FallMask*1.12));
     }
+    // Portico keeps contact shading and travel transitions, with no image-space texture.
+    if(abs(_Season-21.)<.25)return float4(col,1.);
+    if(abs(_Season-20.)<.25)return float4(col,1.);
+    if(abs(_Season-13.)<.25||abs(_Season-17.)<.25)return float4(col,1.);
     col*=1.016-.158*dot(x,x);
-    if(_Season>9.5){
+    if(abs(_Season-19.)<.25){
+     float lum=dot(col,float3(.265,.638,.097));
+     col=lerp(lum.xxx,col,1.036);
+     col=lerp(col,col*col*(3.-2.*col),.307);
+     col*=1.017-.46*dot(x,x);
+     col+=float3(.022,.022,.036)*(1.-smoothstep(.04,.387,lum));
+     col+=float3(.031,.012,-.029)*smoothstep(.391,.94,lum);
+     float tooth=frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5;
+     col+=.026*tooth;
+    }else if(abs(_Season-18.)<.25){
+     float lum=dot(col,float3(.265,.638,.097));
+     col=lerp(lum.xxx,col,1.087);
+     col=lerp(col,col*col*(3.-2.*col),.196);
+     col+=float3(.012,.025,.032)*(1.-smoothstep(.03,.436,lum));
+     col+=float3(.031,.012,-.013)*smoothstep(.47,.972,lum);
+     col+=.016*(frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5);
+    }else if(_Season>15.5){
+     float density=dot(col,float3(.26,.65,.09));
+     col=(col-.38)*1.049+.38;
+     col+=float3(.018,.029,.044)*(1.-smoothstep(.03,.58,density));
+     col+=.018*(frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5);
+    }else if(_Season>14.5){
+     float3 veil=tex2D(_Veil,i.uv).rgb*.165+tex2D(_Halo,i.uv).rgb*.136;
+     col+=veil*(1.-col);
+     float luminance=dot(col,float3(.282,.58,.138));
+     float tooth=frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5;
+     col=lerp(luminance.xxx,col,.927);
+     col=(col-.314)*1.045+.316+float3(.009,.013,.022)*(1.-smoothstep(.0,.41,luminance));
+     col+=.016*tooth;
+     col*=1.023-.293*dot(x,x);
+    }else if(_Season>13.5){
+     float lum=dot(col,float3(.271,.62,.109));
+     float grain=frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5;
+     float3 humid=tex2D(_Veil,i.uv).rgb*.115+tex2D(_Halo,i.uv).rgb*.062;
+     col+=humid*(1.-col);
+     col=lerp(lum.xxx,col,.971);
+     col=(col-.34)*1.061+.336;
+     col+=float3(.008,.022,.033)*(1.-smoothstep(.051,.472,lum));
+     col+=float3(.031,.009,-.018)*smoothstep(.51,.961,lum)+.009*grain;
+    }else if(_Season>11.5){
+     // Muted warm highlights, cool black point. Retain colour in the undergrowth.
+     float lum=dot(col,float3(.268,.622,.11));
+     col=lerp(lum.xxx,col,.885);
+     col=col*float3(1.033,1.025,.978)-.013+float3(.0,.01,.017)*(1.-smoothstep(.07,.55,lum));
+     col*=1.014-.118*dot(x,x);
+     col+=.017*(frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5);
+    }else if(_Season>10.5){
+     // Expose the sky as daylight, leave the lamp halos on the nocturnal side.
+     float3 pool=tex2D(_Veil,i.uv).rgb*.377+tex2D(_Halo,i.uv).rgb*.292;
+     float warm=saturate((pool.r-pool.b)*6.);
+     col+=pool*warm*(1.-col);
+     col+=.006*(frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5);
+    }else if(_Season>9.5){
      float3 lamp=tex2D(_Veil,i.uv).rgb*.235+tex2D(_Halo,i.uv).rgb*.267;
      col+=lamp*float3(.837,.873,.839)*(1.-col);
      col=col*(1.126-.457*dot(x,x))-.012;

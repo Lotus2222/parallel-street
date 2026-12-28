@@ -11,12 +11,15 @@ public static partial class BuildLane
             V side=V.right*(width/n),slope=At(0,-.29f,1)*reach;
             for(int j=0;j<n;j++){
                 V centre=p+side*(j-(n-1)*.5f);
-                Box(centre,side*.491f,V.up*.042f,slope*.5f,0x254c62,pane);
-                for(int h=0;h<=5;h++){
-                    V m=centre+slope*(h*.2f-.5f);
-                    Edge(m-side*.498f,m+side*.498f,.014f,0x93b2b6);
+                V normal=At(0,1,.29f).normalized;
+                Box(centre,side*.488f,normal*.036f,slope*.5f,0x215069,pvGlass);
+                for(int h=-1;h<=1;h+=2){
+                    V m=centre+slope*(.5f*h);
+                    Edge(m-side*.5f,m+side*.5f,.087f,0x598688,rail);
                 }
-                Edge(centre-side*.5f-slope*.5f,centre-side*.5f+slope*.5f,.038f,paper);
+                V post=centre-side*.5f;
+                Edge(post-slope*.5f,post+slope*.5f,.083f,paper,rail);
+                if(j==n-1)Edge(post+side-slope*.5f,post+side+slope*.5f,.083f,paper,rail);
             }
         }
         static void CoOp(int a){
@@ -27,11 +30,10 @@ public static partial class BuildLane
                 Pane(3.14f*s,1.547f,.089f,3.81f,2.254f,4,1,0x9b6337,pond);
                 for(int j=0;j<10;j++){
                     float x=s*(1.49f+.361f*j);
-                    if(a%3!=0&&(j==3||j==4||j==5||j==6))continue;
+                    if(ExchangeBay(a,s)||(a%3!=0&&j>=3&&j<=6))continue;
                     Box(At(x,1.567f,.293f),At(.074f,0,.129f*s),V.up*1.169f,At(-.022f*s,0,.014f),0xbf8849,oak);
                 }
                 if(s<0){
-                    Tube(At(-5.19f,.12f,.43f),At(-5.19f,n*3.19f,.43f),.073f,bottle,rail);
                     Disc(At(-5.14f,.81f,.711f),.512f,1.72f,0x669486,rail);
                     for(int j=0;j<6;j++)Disc(At(-5.14f,.14f+.278f*j,.711f),.531f,.045f,bottle,rail);
                 }
@@ -44,8 +46,17 @@ public static partial class BuildLane
                     float x=j*1.963f;
                     B(x,y+.339f,1.223f,1.881f,.507f,.524f,0xb47a43,oak);
                     Bush(At(x,y+.642f,1.268f),At(.791f,.347f,.371f),Pick(0x6b922d,0x437633,0x799741),75,1.52f);
-                    if((a+j+f)%3!=0)Fall(At(x,y+.707f,1.567f),0x558527,1.53f,10);
-                    if(j%2==0)for(int k=0;k<7;k++)Pod(At(x+R(-.77f,.77f),y+R(.58f,.951f),1.592f),.068f,.083f,.065f,0xe87922,leaf,6);
+                    if((a+j+f)%3!=0){
+                        var state=Random.state;
+                        float length=.55f+1.43f*Repeat(.417f*a+.181f*j+.628f*f,1);
+                        Fall(At(x,y+.707f,1.567f),(j+a)%2==0?0x558527:0x427345,length,8+(j+2)%3);
+                        Random.state=state;
+                    }
+                    if(j%2==0){
+                        int fruit=(a+f+j+2)%4;
+                        for(int k=0;k<7;k++)Pod(At(x+R(-.77f,.77f),y+R(.58f,.951f),1.592f),.068f,.083f,.065f,
+                            fruit==0?0xffce54:fruit==1?0xb23622:fruit==2?0x567d36:0xe87d22,leaf,6);
+                    }
                 }
             }
             for(int j=-1;j<=1;j++){

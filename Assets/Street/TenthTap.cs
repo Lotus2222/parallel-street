@@ -11,28 +11,32 @@ public partial class Walk
     double lastTap;
     bool falling,passedCut;
     float noon,dropTime,initialHeight,initialLens;
-    const float cut=.32f, landing=1.18f, finish=1.47f;
+    const float cut=.34f, landing=1.31f, finish=1.56f;
     RenderTexture tape;
 
     void ResetTaps(){taps=0;lastTap=0;}
-    void OnApplicationFocus(bool focus){if(!focus)ResetTravel();}
-    void DirectTravel(int id){ResetTravel();Switch(id);}
+    void OnApplicationFocus(bool focus){if(!focus){mouseDown=-1;SaveLens();ResetTravel();ClearView();PauseSigns();if(sound)sound.StopPursuit();}}
+    void DirectTravel(int id){ResetTravel();Switch(id);wrist?.Reset(World);}
     bool TabTravelLocked=>falling||World==Unlisted;
-    void TapTab(double now){
+    void TapTab(double now,int requested=0){
         if(settingsOpen||!terrace||falling)return;
-        if(!undertow){Switch(World%Worlds+1);return;}
+        int next=requested>=1&&requested<=Worlds?requested:World%Worlds+1;
+        if(!undertow){Switch(next);return;}
         if(now-lastTap>tapInterval||now<lastTap)taps=0;
         lastTap=now;
         bool inside=World==Unlisted;
         if(++taps<10){
-            if(!inside)Switch(World%Worlds+1);
+            if(!inside)Switch(next);
             return;
         }
-        ResetTravel();
+        ClearPassage();ResetTaps();ClearBlink();
+        keys.Clear();planned=preview=0;wristRaised=false;
+        dialAt=liftAt=double.PositiveInfinity;
+        wrist?.Show(false); // Do not record the hands into the hidden CRT.
         // Repeating the gesture can lead only deeper into the same street.
         // Keep a valid menu selection from before the first descent.
         if(!inside)returnTo=World;
-        hintEnd=0;
+        VeilTravel(Unlisted);
         RecordDoor(inside);
         falling=true;passedCut=false;dropTime=0;
         initialLens=eye.fieldOfView;
@@ -57,20 +61,24 @@ public partial class Walk
         dropTime+=Mathf.Max(dt,0);
         if(dropTime>=finish){FinishFall();return;}
         float t=dropTime;
-        float ramp=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.06f,cut-.03f,t))
-                   -Mathf.SmoothStep(0,1,Mathf.InverseLerp(cut+.035f,.644f,t));
+        float ramp=Mathf.SmoothStep(0,1,Mathf.InverseLerp(.217f,cut-.012f,t))
+                   -Mathf.SmoothStep(0,1,Mathf.InverseLerp(cut+.017f,.488f,t));
         Shader.SetGlobalFloat("_FallMask",ramp);
         float y,tilt,lens;
+        float movement=ForcedMotion;
         if(t<cut){
             float a=t/cut;a*=a;
-            y=initialHeight-1.36f*a;tilt=16*a;lens=12*a;
+            y=initialHeight-1.4f*a;tilt=21*a;lens=7*a;
         }else{
             EnterStreet();
             float a=Mathf.Min(1,(t-cut)/(landing-cut));
             float settle=Mathf.InverseLerp(landing,finish,t);
-            y=height+5.07f*(1-a*a)-.15f*Mathf.Sin(Mathf.PI*settle);
-            tilt=16*(1-a*a)+2.7f*Mathf.Sin(Mathf.PI*settle);
-            lens=12*(1-a);
+            // Moving through the doorway is part of travel even in the stable profile.
+            // Only additional camera motion (roll, lens, rebound) is optional.
+            float descent=Mathf.Lerp(Mathf.SmoothStep(0,1,a),a*(.38f+.62f*a),movement);
+            y=height+Mathf.Lerp(5.65f,7.55f,movement)*(1-descent)-.127f*movement*Mathf.Sin(Mathf.PI*settle);
+            tilt=21*(1-Mathf.SmoothStep(0,1,a))+2.7f*Mathf.Sin(Mathf.PI*settle);
+            lens=7*(1-a);
         }
         // The awnings and the hanging lamps each have their own height.
         // Glide into the free space between them until below the first storey.
@@ -80,9 +88,9 @@ public partial class Walk
             float sign=x>0?1:-1;
             offset.x=(sign*Mathf.Clamp(Mathf.Abs(x),.65f,1.78f)-x)*Mathf.SmoothStep(0,1,Mathf.InverseLerp(2.04f,3.34f,y));
         }
-        eye.transform.localPosition=Vector3.up*y+offset;
-        eye.transform.localRotation=Quaternion.Euler(Mathf.Min(82,pitch+tilt),yaw,0);
-        eye.fieldOfView=initialLens+lens;
+        eye.transform.localPosition=Vector3.up*y+offset*movement;
+        eye.transform.localRotation=Quaternion.Euler(Mathf.Min(82,pitch+tilt*movement),yaw,0);
+        eye.fieldOfView=initialLens+lens*movement;
     }
     void FinishFall(){
         EnterStreet();
@@ -92,6 +100,7 @@ public partial class Walk
         eye.transform.localRotation=Quaternion.Euler(pitch,yaw,0);
         eye.fieldOfView=initialLens;
         sound.Land();
+        wrist?.Wake(Time.unscaledTimeAsDouble);
     }
 
     // Photograph the bicycle on first entry, then photograph the CRT itself.

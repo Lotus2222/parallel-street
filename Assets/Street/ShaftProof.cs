@@ -3,6 +3,7 @@ using System.Collections;
 
 public partial class Walk {
     IEnumerator CheckShaft(string path){
+        DirectTravel(StreetIndex.Shaft);
         bool ok=InShaft&&shaftPrint&&Shader.GetGlobalTexture("_ShaftPrint")==shaftPrint;
         yield return null;
         void View(string n,float x,float z,float yaw,float tilt,float f=56){

@@ -80,7 +80,7 @@ public static partial class BuildLane {
     }
     // Parallax-correct the view of the opposite frontage in the windows.
     // Capture once at build time instead of adding a camera on every frame.
-    static void BakeElevations(Walk walk){
+    static void BakeElevations(Walk walk,int only=-1){
         const int width=1024,height=512;
         var previous=RenderTexture.active;
         var cam=new GameObject("Facade survey").AddComponent<Camera>();
@@ -94,6 +94,7 @@ public static partial class BuildLane {
         try{
             Shader.SetGlobalFloat("_Survey",1);
             for(int j=0;j<walk.streetGlass.Length;j++){
+                if(only>=0&&j!=only)continue;
                 walk.Survey(j);
                 cam.backgroundColor=walk.BakeHorizon;
                 var texture=new Texture2D(width,2*height,TextureFormat.RGB24,true){

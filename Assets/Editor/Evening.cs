@@ -21,6 +21,7 @@ public static partial class BuildLane
         StartCourt();
         Mural();
         EveningYard(root);
+        ScienceClub(root);
         RadioCity(root);
     }
     // The picture plane has its own UV channel. The entire texture including
@@ -97,8 +98,12 @@ public static partial class BuildLane
                 float glassY=y+(entry?.486f:1.435f);
                 float w=entry?1.13f:balcony?2.09f:habit==2?1.98f:1.643f;
                 Kitchen(u,glassY,.1f,w,balcony?1.89f:1.491f,entry?l%4:habit,balcony);
-                if(balcony)Loggia(u,y,j,l,id,habit);
+                if(balcony){
+                    Loggia(u,y,j,l,id,habit);
+                    if(id==2&&j==7&&l==1||id==3&&j==5&&l==1||id==4&&j==2&&l==2)BalconyAntenna(u,y);
+                }
             }
+            if(id==2&&j==6)DoorFourteen(u,porchY);
             if(entry){
                 B(u,top+.617f,-2.91f,2.844f,1.21f,2.67f,0xbdb4a6,panel);
                 B(u,top+1.217f,-2.91f,3.156f,.155f,2.99f,0x756c6a);

@@ -58,7 +58,11 @@ public static partial class BuildLane
                             if(i==7){
                                 Pod(pt,.716f,.366f,.761f,0x52652d,lawn,8);
                                 for(int h=0;h<4;h++)Fungus(pt+At(R(-.56f,.56f),.162f,R(-.54f,.54f)),R(.21f,.634f),Pick(0xcf5629,0xdda232,0xab6238));
-                            }else if(l%2==0)GlazePot(pt,R(.79f,1.16f),terracotta,true);
+                            }else if(l%2==0){
+                                int mix=(j*7+s*3+l+7)%5;
+                                if(mix==1)continue;
+                                GlazePot(pt,R(.72f,mix==2?1.43f:1.11f),mix==0?0x2b7474:mix==3?porcelain:terracotta,mix==4||mix==2);
+                            }
                         }
                     }
                 }
@@ -134,19 +138,7 @@ public static partial class BuildLane
                 }
             }
             if(i==3)Viaduct();
-            if(i==6){
-                for(int s=-1;s<=1;s+=2)for(int j=0;j<5;j++){
-                    float x=s*(5.73f+j*3.126f);
-                    B(x,.31f,73,2.347f,.592f,26,0x78512f,oak);
-                    for(int l=0;l<13;l++){
-                        V p=At(x,.67f,61+l*1.984f);
-                        B(p.x,p.y-.091f,p.z,2.112f,.277f,1.958f,0x534326,oak);
-                        Bush(p+V.up*.36f,At(.917f,.408f,.918f),Pick(0x4f6b2d,0x86a637,0x576b23),116,1.791f);
-                    }
-                }
-                B(0,.128f,78,2.86f,.079f,41,i==6?0x55a7b5:0x4b755b,180);
-                for(int j=0;j<4;j++)B(0,.294f,64+j*9,6.92f,.347f,2.63f,0x896135,oak);
-            }
+            if(i==6)Allotments();
             if(i==7)Creek();
             if(i==0){
                 for(int t=0;t<4;t++){

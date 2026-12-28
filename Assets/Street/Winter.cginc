@@ -120,7 +120,7 @@ float4 winter(float3 p,float3 N,float3 E,float3 L,float3 base,float2 uv,float d,
  float3 a=p-float3(3.343,2.13,4.29);
  float3 b=p-float3(-3.933,1.424,14.72);
  float r=min(dot(a,a),dot(b,b));
- col+=float3(.451,.197,.046)*exp(-r*1.49)*(.39+.61*base.r);
+ col+=float3(.451,.197,.046)*exp(-r*1.49)*(.39+.61*base.r)*(dot(a,a)<dot(b,b)?LinePower(3.343,4.29):LinePower(-3.933,14.72));
  if(k==123){
   float curtain=.858+.17*n(float2(uv.x*12.,uv.y*.78));
   float frost=smoothstep(.49,.93,n(uv*19.2)+.41*low+.076*grain);

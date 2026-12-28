@@ -4,6 +4,7 @@ Shader "Lane/Summer" {
   Cull Off
   CGINCLUDE
   #include "UnityCG.cginc"
+   #include "GridLight.cginc"
   struct MeshData {float4 vertex:POSITION; float3 normal:NORMAL; fixed4 color:COLOR; float2 kind:TEXCOORD0;};
   float _Season,_Rime,_Trio,_Undertow,_Noon;
   void wind(inout MeshData v){
@@ -14,7 +15,7 @@ Shader "Lane/Summer" {
     float a=.093*sin(_Noon*1.47)+.047*sin(_Noon*2.037+.2);
     v.vertex.xy+=float2(arm.x*(cos(a)-1.)-arm.y*sin(a),arm.y*(cos(a)-1.)+arm.x*sin(a));
    }
-   if(_Season>9.5&&v.kind.x==5){v.vertex.xyz=float3(0,-180,0);return;}
+   if(_Season>9.5&&_Season<10.5&&v.kind.x==5){v.vertex.xyz=float3(0,-180,0);return;}
    if(_Trio>.5 && v.kind.x==5 && abs(v.vertex.x)<2.78 && v.vertex.y+v.vertex.z*.072<.3 && v.kind.y<.28){v.vertex.xyz=float3(0,-80,0);return;}
    if(_Rime>.5 && v.kind.x==5){v.vertex.xyz=float3(0,-80,0);return;}
    if(v.kind.x==102){
@@ -68,12 +69,15 @@ Shader "Lane/Summer" {
    #include "Bakelite.cginc"
    #include "Clearwater.cginc"
    #include "Winter.cginc"
+   float _CourtLevel;
+   #include "Fontana.cginc"
    #include "Trio.cginc"
    #include "Unlisted.cginc"
    #include "Finish.cginc"
-   sampler2D _ParisPrint;
+   sampler2D _ParisPrint, _StreetPrint;
    #include "Eight.cginc"
    #include "Pump.cginc"
+   #include "Canalside.cginc"
    float4 shadeStreet(v2f i) {
     float3 p=i.wp, N=normalize(i.n);
     int k=(int)(i.kind.x+.2);
@@ -82,6 +86,11 @@ Shader "Lane/Summer" {
     float3 L=normalize(_WorldSpaceLightPos0.xyz);
     float dif=saturate(dot(N,L)); float sh=SHADOW_ATTENUATION(i);
     float3 base=i.col.rgb;
+    if(k==230||k==231){
+      float2 label=float2((i.kind.x-k)*1.6,i.kind.y);
+      base=tex2D(_StreetPrint,label).rgb;
+      k=_LaneDusk>.5?(k==231?237:236):(_Rainport>.5?(k==231?231:31):(_Orbit>.5?70:141));
+    }
     if(k==200)base*=tex2D(_ParisPrint,float2((i.kind.x-200.)/.75,i.kind.y)).rgb;
     float2 uv=abs(N.y)>.65?p.xz:float2(abs(N.x)>.65?p.z:p.x,p.y);
     float2 dirtuv=p.xz+float2(p.y*.54,p.y*.72);
@@ -266,12 +275,31 @@ Shader "Lane/Summer" {
     return result;
    }
    float4 frag(v2f i):SV_Target {
+    [branch] if(_Season>10.5){
+     if(_BelowStreet>5.5)clip(i.wp.y-_CourtLevel-.016);
+     [branch] if(i.kind.x>149.5 && i.kind.x<150.5){
+      float2 uv=i.projected.xy/max(i.projected.w,.0001);
+      return float4(midnightCanal(i.wp,uv,normalize(_WorldSpaceCameraPos-i.wp)),1.);
+     }
+     return canalNight(i);
+    }
     [branch] if(_Season>9.5)return inShaft(i);
     if(_Season>.5&&_BelowStreet>5.5)clip(i.wp.y-_CourtLevel-.03);
-    if(_Trio>.5&&_BelowStreet>5.5)clip(i.wp.y+(_Trio<1.5?8.037:9.064));
+    if(_Trio>.5&&_BelowStreet>5.5)clip(i.wp.y-_CourtLevel-.006);
     if(_Aero>.5&&_BelowStreet>4.5)clip(i.wp.y+9.354);
     float4 colour=shadeStreet(i);
-    return finishSurface(i,colour);
+    colour=finishSurface(i,colour);
+    [branch] if(_StreetFeed.y>0.){
+        int lampKind=(int)(i.kind.x+.2);
+        // These are emitter materials. In particular, ordinary window
+        // glass, printed posters, the player and the sky are never scaled.
+        bool lit=lampKind==12||lampKind==16||lampKind==17||lampKind==19||
+            lampKind==21||lampKind==23||lampKind==36||lampKind==38||lampKind==43||
+            lampKind==63||lampKind==64||lampKind==73||lampKind==74||lampKind==100||
+            lampKind==123||lampKind==130||lampKind==145||lampKind==154||lampKind==231;
+        if(lit)colour.rgb*=Fixture(i.wp);
+    }
+    return colour;
    }
    ENDCG
   }
@@ -281,8 +309,8 @@ Shader "Lane/Summer" {
    #pragma vertex vert
    #pragma fragment frag
    #pragma multi_compile_shadowcaster
-   struct v2f {V2F_SHADOW_CASTER;};
-   v2f vert(MeshData v) {wind(v); v2f o;TRANSFER_SHADOW_CASTER_NORMALOFFSET(o);return o;}
+   struct v2f {V2F_SHADOW_CASTER;float3 reveal:TEXCOORD1;};
+   v2f vert(MeshData v) {wind(v); v2f o;o.reveal=mul(unity_ObjectToWorld,v.vertex).xyz;TRANSFER_SHADOW_CASTER_NORMALOFFSET(o);return o;}
    float4 frag(v2f i):SV_Target {SHADOW_CASTER_FRAGMENT(i)}
    ENDCG
   }

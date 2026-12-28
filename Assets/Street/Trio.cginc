@@ -35,6 +35,16 @@ float4 trioLight(float3 p,float3 N,float3 E,float3 L,float3 base,float2 uv,float
  float ao=1.-.15*enclosure*(1.-smoothstep(.11,1.05,ground));
  float direct=nl*sh;
  float glint=pow(saturate(dot(L,reflected)),32.)*sh;
+ if(_Trio>2.5 && (k==141||k==143||k==140||k==158)){
+  float close=1.-smoothstep(4.,24.,d);
+  float stipple=n(uv*float2(82.,95.))-.5;
+  float sheen=n(uv*float2(8.12,45.14))-.5;
+  float dust=n(uv*float2(42.,.87))-.5;
+  float moss=(1.-smoothstep(.09,1.32,ground+.21*dust));
+  base*=1.+close*(.084*stipple+.071*sheen+.05*dust)-.14*moss;
+  if(k==143)base+=.03*stipple*close;
+  if(k==141)base*=1.+.044*(n(uv*3.61)-.5);
+ }
  if(k==1||(k==0&&ground<.045&&sky>.75&&p.z<52)){
   base=courtStone(p.xz,low,grain,d,_Trio);
   if(k==0)base=base*1.145+.041;
@@ -99,6 +109,15 @@ float4 trioLight(float3 p,float3 N,float3 E,float3 L,float3 base,float2 uv,float
   float strength=.398+.293*lobe+.367*sky;
   if(k==146)c=base*(strength+.225*nl+.205*fresnel)+float3(.57,.451,.207)*glint;
   else c+=.149*base*lobe+.226*glint;
+  if(roma&&k==153&&((p.z>65.&&p.z<83.&&abs(p.x)<7.)||(p.z>1.8&&p.z<6.&&p.x< -2.1))){
+   // Dark oxidation pools in the chased hollows. Projecting edges catch warm light.
+   float2 bronzeUV=p.xz+float2(.32,.791)*p.y;
+   float patina=n(bronzeUV*6.31)*.54+n(bronzeUV*25.4)*.29+n(bronzeUV*78.1)*.17;
+   float wear=smoothstep(.516,.843,patina+.17*sky+.07*fresnel);
+   c*=.596+patina*.51+.214*sky;
+   c=lerp(c,float3(.561,.361,.186)*(.728+.13*nl+.31*lobe),.63*wear);
+   c+=float3(.157,.159,.146)*fresnel+.25*glint;
+  }
  }
  if(deco){
   // Point pools of light from alabaster sconces. Let the ground pick up the
@@ -121,11 +140,8 @@ float4 trioLight(float3 p,float3 N,float3 E,float3 L,float3 base,float2 uv,float
   float fluting=.922+.119*n(uv*float2(7.897,.71));
   c=base*(k==154?1.264:fluting);
  }
- if(k==149){
-  float foam=sin(17.01*p.y+_Time.y*16.+6.*p.x);
-  c=lerp(float3(.328,.612,.625),float3(1.,.986,.928),.48+.331*foam+.19*fresnel);
- }
- if(k==150){
+ if(k==150&&roma)c=basinLight(p,screen,fresnel,base,low);
+ if(k==150&&deco){
   float2 q=p.xz*float2(3.51,6.7);
   float wave=n(q+float2(_Time.y*.661,_Time.y*.341))+.54*n(q*.61-_Time.y*.35);
   float rim=sin(wave*9.7+p.z*3.7+_Time.y*.93);
@@ -133,15 +149,39 @@ float4 trioLight(float3 p,float3 N,float3 E,float3 L,float3 base,float2 uv,float
   float2 st=clamp(screen+float2(.015,.048)*ripple,.001,.999);
   float3 mirror=tex2Dlod(_WaterImage,float4(st,0,.72+abs(ripple.y))).rgb;
   float motion=wave*.118+.24*smoothstep(.838,1.,rim);
-  if(deco)c=lerp(float3(.049,.112,.153),mirror,.644+.227*fresnel)+float3(.461,.281,.081)*motion*.574;
-  else{
-   c=base*float3(.81,.91,.876)*(.76+.272*wave);
-   if(p.y< -7.85)c=lerp(c,mirror,.249+.232*fresnel);
-   c+=float3(.51,.644,.643)*motion;
-  }
+  c=lerp(float3(.049,.112,.153),mirror,.644+.227*fresnel)+float3(.461,.281,.081)*motion*.574;
+ }
+ if(_Trio>2.5&&k==159){
+  float x=abs(N.x)>.65?p.z:p.x;
+  float2 cell=float2(x*.739,(p.y+8.561)*.443);
+  float2 border=abs(frac(cell)-.5);
+  float2 blur=.69*fwidth(cell)+.006;
+  float2 frame=smoothstep(float2(.452,.447)-blur,float2(.452,.447)+blur,border);
+  float id=h(floor(cell));
+  c=base*(.649+.382*id+.492*direct)+float3(.058,.093,.125)*(.47+.68*fresnel+id*.62);
+  c+=float3(.349,.181,.043)*smoothstep(.843,.99,id);
+  c=lerp(c,float3(.18,.154,.133)*(.736+.61*direct),max(frame.x,frame.y)*.767);
+ }
+ if(_Trio>2.5&&k==160){
+  float2 q=p.xz*float2(1.65,4.73);
+  float v=n(q+_Time.y*float2(.289,.46))+.42*n(q*2.-_Time.y*.302);
+  if(abs(N.y)>.67){
+   float2 target=p.xy+reflected.xy*min(74.,(89.-p.z)/max(reflected.z,.21));
+   target+=float2(.328,.65)*(v-.56);
+   float2 panel=abs(frac((target+float2(3.2,6.7))/float2(1.411,4.065))-.5);
+   float post=smoothstep(.38,.49,max(panel.x,panel.y));
+   float3 pane=lerp(float3(.21,.37,.429),float3(.085,.203,.218),post);
+   float3 glass=lerp(pane,float3(.612,.787,.829),smoothstep(5.,8.,target.y));
+   c=lerp(float3(.059,.253,.237),glass,.553+.35*fresnel)+.091*v+.186*smoothstep(1.,1.318,v);
+   c*=.763+.237*smoothstep(0.,.468,min(4.27-abs(p.x+8.362),4.36-abs(p.z-67.611)));
+  }else c=float3(.72,.871,.843)*(.63+.49*n(float2(p.x*13.,p.y*2.+_Time.y*3.4)));
  }
  float fog=deco?1.-exp(-d*.00272):1.-exp(-d*(roma?.00355:.00281));
  float3 air=roma?float3(1.,.83,.644):deco?float3(.411,.309,.407):float3(.824,.899,.94);
+ if(_Trio>2.5){
+  fog=lerp(fog,.224+.68*smoothstep(64.,229.,d),smoothstep(55.,116.,d));
+  air=lerp(air,float3(.88,.839,.723),.54*(1.-smoothstep(-3.,37.,p.y)));
+ }
  if(deco&&(k==145||k==154||k==146))fog*=.45;
  return float4(lerp(c,air,fog),1.);
 }

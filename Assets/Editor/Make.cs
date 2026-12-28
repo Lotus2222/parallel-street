@@ -24,6 +24,8 @@ public static partial class BuildLane
         if(!Application.isBatchMode && !EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo())return;
         var scene=EditorSceneManager.NewScene(NewSceneSetup.EmptyScene,NewSceneMode.Single);
         if(!AssetDatabase.IsValidFolder("Assets/Street/Geometry"))AssetDatabase.CreateFolder("Assets/Street","Geometry");
+        // Sunrise stores its pigment atlas before the street lighting pass runs.
+        if(!AssetDatabase.IsValidFolder("Assets/Street/Light"))AssetDatabase.CreateFolder("Assets/Street","Light");
         Random.InitState(83543);
         occluders.Clear();shaping=false;
         triangles=0;mat=Surface("Summer");
@@ -64,10 +66,10 @@ public static partial class BuildLane
         rain.SetActive(false);
         afternoon.SetActive(false);terrace.SetActive(false);dusk.SetActive(false);hills.SetActive(false);
         var additions=Trio.Districts();
-        baroque.SetActive(false);additions[StreetIndex.Shaft-StreetIndex.FirstExtra].SetActive(true);
+        baroque.SetActive(false);additions[StreetIndex.Portico-StreetIndex.FirstExtra].SetActive(true);
         var sun=new GameObject("Late summer").AddComponent<Light>();
         sun.type=LightType.Directional;sun.color=new Color(1,.92f,.83f);
-        sun.transform.rotation=Walk.SunAngle(StreetIndex.Shaft);
+        sun.transform.rotation=Walk.SunAngle(StreetIndex.Portico);
         sun.shadows=LightShadows.Soft; sun.shadowStrength=.96f;
         sun.shadowBias=.022f;sun.shadowNormalBias=.17f;sun.shadowNearPlane=.14f;sun.shadowCustomResolution=4096;
         RenderSettings.sun=sun; RenderSettings.skybox=Surface("Day"); RenderSettings.ambientMode=AmbientMode.Flat;
@@ -84,7 +86,17 @@ public static partial class BuildLane
         eye.AddComponent<RainOptics>().glow=Surface("Spill");
         eye.AddComponent<AudioListener>();
         var walk=go.AddComponent<Walk>();
-        walk.additions=additions;
+        walk.additions=additions;BindNewStreets(walk);
+        walk.zoneSkin=Surface("Backwater");
+        walk.usualSkin=mat;
+        walk.porticoSkin=Surface("Tempera");
+        walk.sharedStreet=GameObject.Find("01   Slope").GetComponentsInChildren<MeshRenderer>(true);
+        foreach(var renderer in additions[StreetIndex.Zone-StreetIndex.FirstExtra].GetComponentsInChildren<MeshRenderer>(true))
+            renderer.sharedMaterial=walk.zoneSkin;
+        walk.kosmosPrint=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Street/KosmosPrint.png");
+        if(!walk.kosmosPrint)throw new System.InvalidOperationException("Missing Kosmos newsstand, film bills and bus print");
+        walk.streetPrint=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Street/StreetPrint.png");
+        if(!walk.streetPrint)throw new System.InvalidOperationException("Missing storefront lettering");
         walk.shaftPrint=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Street/ShaftPrint.png");
         if(!walk.shaftPrint)throw new System.InvalidOperationException("Missing shaft signs");
         walk.parisPrint=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Street/ParisPrint.png");
@@ -98,23 +110,71 @@ public static partial class BuildLane
         walk.rain=rain;walk.hills=hills;walk.patio=patio;walk.steam=steam;walk.orbit=orbit;walk.aero=aero;walk.rime=rime;
         walk.baroque=baroque;walk.deco=deco;walk.bauhaus=bauhaus;walk.undertow=undertow;
         PlayerSettings.companyName="Yard";
-        PlayerSettings.productName="Parallel Street";
+        PlayerSettings.productName="Parallel Street - 26";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;PlayerSettings.defaultScreenWidth=1440;
         PlayerSettings.defaultScreenHeight=810; PlayerSettings.resizableWindow=true;PlayerSettings.defaultIsNativeResolution=false;
         PlayerSettings.SplashScreen.show=false;
         QualitySettings.antiAliasing=4;QualitySettings.shadowDistance=66;
         QualitySettings.shadowResolution=ShadowResolution.VeryHigh;
         AssetDatabase.SaveAssets();
+        BindSunshower(walk);
+        BindRidge(walk);
+        BakeShowerLight(walk);
         BakeStreet(walk);
+        // Districts has just built the desert. Keep this path in sync with
+        // selective updates and with the generated meshes in Undertow.
+        AssembleAtelier(walk,true,false);
         EditorSceneManager.SaveScene(scene,scenePath);
         EditorBuildSettings.scenes=new[]{new EditorBuildSettingsScene(scenePath,true)};
         AssetDatabase.SaveAssets();
         Debug.Log("LANE: saved "+triangles+" triangles.");
     }
+    static void BindDinamo(Walk walk){
+        var additions=walk.additions;
+        walk.dinamoSkin=Surface("Opal");
+        walk.dinamoPrint=null;
+        foreach(var r in additions[StreetIndex.Futuro-StreetIndex.FirstExtra].GetComponentsInChildren<MeshRenderer>(true))
+            if(r.sharedMaterial==mat)r.sharedMaterial=walk.dinamoSkin;
+    }
+    static void BindNewStreets(Walk walk){
+        if(walk.additions.Length>StreetIndex.Bharata-StreetIndex.FirstExtra)BindBharata(walk);
+        if(walk.additions.Length>StreetIndex.Expressionism-StreetIndex.FirstExtra)BindExpressionism(walk);
+        if(walk.additions.Length>StreetIndex.Sunrise-StreetIndex.FirstExtra)BindSunrise(walk);
+        BindDinamo(walk);
+        var additions=walk.additions;
+        Trio.StoreEdges(walk);
+        walk.moorSkin=Surface("Fell");
+        foreach(var r in additions[StreetIndex.Moor-StreetIndex.FirstExtra].GetComponentsInChildren<MeshRenderer>(true))
+            if(r.sharedMaterial==mat)r.sharedMaterial=walk.moorSkin;
+        walk.fellMaps=new Texture2D[Walk.FellMaps.Length];
+        for(int i=0;i<walk.fellMaps.Length;i++){
+            var file=Walk.FellMaps[i];
+            var tex=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Street/"+file+".jpg");
+            if(!tex)throw new System.InvalidOperationException("Missing material "+file);
+            walk.fellMaps[i]=tex;
+        }
+        walk.hfSkin=Surface("Haifeng");
+        // Keep the source textures on the scene, as for the other world-specific atlases.
+        walk.hfSurfaces=new Texture2D[Walk.SummerMaps.Length];
+        for(int i=0;i<Walk.SummerMaps.Length;i++){
+            string file=Walk.SummerMaps[i];
+            var tex=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Street/"+file);
+            if(!tex)throw new System.InvalidOperationException("Missing Haifeng surface "+file);
+            walk.hfSurfaces[i]=tex;
+        }
+        walk.hfContact=FootprintHF(additions[StreetIndex.Haifeng-StreetIndex.FirstExtra]);
+        walk.hfPrint=AssetDatabase.LoadAssetAtPath<Texture2D>("Assets/Street/ShopType.png");
+        if(!walk.hfPrint)throw new System.InvalidOperationException("Missing Haifeng shopfront lettering");
+        foreach(var r in additions[StreetIndex.Haifeng-StreetIndex.FirstExtra].GetComponentsInChildren<MeshRenderer>(true))
+            if(r.sharedMaterial==mat)r.sharedMaterial=walk.hfSkin;
+        walk.streetPaving=GameObject.Find("01   Slope/Street").GetComponent<MeshRenderer>();
+        // Swap only the floor and side kerbs. The two Hill anchors belong to every street.
+        walk.pavingColliders=walk.streetPaving.GetComponentsInChildren<BoxCollider>(true);
+    }
     [MenuItem("Lane/Build Windows player")]
     public static void Package(){
         string folder=System.Environment.GetEnvironmentVariable("LANE_PLAYER_DIRECTORY");
-        if(string.IsNullOrWhiteSpace(folder))folder=Path.Combine(Application.dataPath,"../Builds/ParallelStreet-Loop");
+        if(string.IsNullOrWhiteSpace(folder))folder=Path.Combine(Application.dataPath,"../Atelier/ParallelStreet-26");
         var path=Path.GetFullPath(Path.Combine(folder,"ParallelStreet.exe"));
         Directory.CreateDirectory(Path.GetDirectoryName(path));
         var r=BuildPipeline.BuildPlayer(new BuildPlayerOptions{
@@ -122,5 +182,5 @@ public static partial class BuildLane
         Debug.Log("LANE build: "+r.summary.result+" "+path);
         if(r.summary.result!=BuildResult.Succeeded)throw new System.Exception("Build failed");
     }
-    public static void Build(){Generate();Package();}
+    public static void Build(){Generate();WindowSurvey();StalkerSurvey();Package();}
 }

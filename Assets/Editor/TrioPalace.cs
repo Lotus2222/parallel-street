@@ -67,7 +67,7 @@ public static partial class BuildLane
         static void Giardino(Transform root){
             Folder("FO   Cortile d'acqua",root);
             Begin("FO   Piazza");
-            Font(new V(0,-8.984f,73.9f),1.264f);
+            Font(new V(0,Walk.PiazzaFloor,Walk.FountainZ),Walk.FountainScale);
             for(int s=-1;s<=1;s+=2){
                 for(int i=0;i<10;i++){
                     V p=new V(s*(13.75f+i*.767f),-9,54.75f+4.896f*i);

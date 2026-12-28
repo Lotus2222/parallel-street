@@ -22,12 +22,20 @@ public sealed class RainOptics:MonoBehaviour
         Release(ref wet,"_WetImage");Release(ref water,"_WaterImage");
         if(mirror)Destroy(mirror.gameObject);
     }
+#if UNITY_EDITOR
+    internal void StudyShower(Walk study){
+        walk=study;source=study.eye;OnPreCull();
+    }
+#endif
     void OnPreCull(){
         if(!walk)return;
+        walk.RenderDeparture(source);
         float plane=walk.PlazaWater;
-        bool plaza=plane<0&&source.transform.position.z>19&&source.transform.forward.z>-.14f;
+        bool morning=walk.InSunrise;
+        bool plaza=morning||plane<0&&source.transform.position.z>19&&source.transform.forward.z>-.14f;
         Shader.SetGlobalFloat("_CourtLevel",plaza?plane:0);
-        if(!plaza&&!walk.Raining && (!walk.InPatio || Mathf.Abs(source.transform.position.z-38)>16)
+        bool summer=walk.InHaifeng||walk.InMoor||walk.InSunshower;
+        if(!summer&&!walk.InZone&&!plaza&&!walk.Raining && (!walk.InPatio || Mathf.Abs(source.transform.position.z-38)>16)
             &&(!walk.InSteam || source.transform.position.z<26)
             &&(!walk.InAero || source.transform.position.z<12 || source.transform.forward.z<-.62f))return;
         if(!mirror){
@@ -36,6 +44,45 @@ public sealed class RainOptics:MonoBehaviour
         }
         int w=Mathf.Clamp(source.pixelWidth/2,320,1024);
         int h=Mathf.Max(180,Mathf.RoundToInt(w/source.aspect));
+        if(morning){
+            // The water wraps the long western quay as well as its lower end.
+            Reflect(ref water,"_WaterImage",Vector3.up,plane,source.cullingMask&~(1<<28),w,h,12);
+            return;
+        }
+        if(walk.InSunshower){
+            Reflect(ref wet,"_WetImage",new Vector3(0,1,.072f).normalized,0,source.cullingMask&~((1<<28)|(1<<29)),w,h,11);
+            return;
+        }
+        if(walk.InMoor){
+            var pos=source.transform.position;
+            bool nearRoad=pos.z<67&&Mathf.Abs(pos.x)<12;
+            bool stream=pos.z>19&&pos.z<87;
+            int mask=source.cullingMask&~((1<<28)|(1<<29));
+            if(nearRoad)Reflect(ref wet,"_WetImage",new Vector3(0,1,.072f).normalized,0,mask,w,h,9);
+            if(stream)Reflect(ref water,"_WaterImage",Vector3.up,FellGround.Level(walk.Squall),mask,w,h,10);
+            Shader.SetGlobalVector("_FellViews",new Vector4(nearRoad?1:0,stream?1:0,0,0));
+            return;
+        }
+        if(summer){
+            // The lane falls 72 mm per metre, and flattens at the crossing.
+            // The horizontal plane is only needed as we approach the junction.
+            var eye=source.transform;
+            int mask=source.cullingMask&~(1<<28);
+            bool junction=eye.position.z>29f && eye.forward.z>-.72f;
+            bool slope=eye.position.z<51.36f || eye.forward.z<.57f || eye.forward.y<-.56f;
+            if(junction)Reflect(ref water,"_WaterImage",Vector3.up,-3.757f,mask,w,h,8);
+            if(slope)Reflect(ref wet,"_WetImage",new Vector3(0,1,.072f).normalized,0,mask,w,h,7);
+            Shader.SetGlobalVector("_HFViews",new Vector4(slope?1:0,junction?1:0,0,0));
+            return;
+        }
+        if(walk.InZone){
+            // Two basins. Reflections of the standing water between the rails use the
+            // grade of the street. The flooded lowland has its own horizontal waterline.
+            if(plaza)Reflect(ref water,"_WaterImage",Vector3.up,plane,source.cullingMask&~(1<<28),w,h,6);
+            if(source.transform.position.z<49.9f||source.transform.forward.z<.66f)
+                Reflect(ref wet,"_WetImage",new Vector3(0,1,.072f).normalized,0,source.cullingMask&~(1<<28),w,h,1);
+            return;
+        }
         if(plaza){
             Reflect(ref water,"_WaterImage",Vector3.up,plane,source.cullingMask&~(1<<28),w,h,6);
             return;

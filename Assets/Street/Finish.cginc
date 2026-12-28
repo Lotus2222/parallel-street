@@ -97,7 +97,7 @@ float4 finishSurface(v2f i,float4 shaded){
  bool glass=glazing(k);
  bool metal=hardware(k);
  bool timber=k==46||k==62||k==77||k==101||k==128||k==142||k==162||k==193;
- bool lit=k==12||k==16||k==17||k==19||k==20||k==21||k==23||k==36||k==38||k==40||k==42||k==43||k==63||k==64||k==73||k==100||k==123||k==130||k==145||k==154||k==164||k==194;
+ bool lit=k==231||k==12||k==16||k==17||k==19||k==20||k==21||k==23||k==36||k==38||k==40||k==42||k==43||k==63||k==64||k==73||k==100||k==123||k==130||k==145||k==154||k==164||k==194;
  float close=1.-smoothstep(11.,34.,d);
  float height=p.y+.072*p.z;
  float3 r=reflect(-eye,N);

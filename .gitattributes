@@ -7,3 +7,6 @@
 *.ogg binary
 *.wav binary
 *.mp3 binary
+*.jpg binary
+*.bytes binary
+/docs/fieldbook.html binary
