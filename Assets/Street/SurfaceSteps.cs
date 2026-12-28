@@ -70,19 +70,36 @@ public partial class SummerSound
         Foot(false,true);
     }
     public int ShoeContacts{get;private set;}
+    internal AudioSource LastShoe=>shoes[(next-1)%shoes.Length];
+    internal static float CaseGain(int world,Vector3 pos){
+        return Surface(world,pos) switch {
+            Floor.Snow or Floor.Loam or Floor.Cork=>.14f,
+            Floor.Gravel=>.38f,Floor.Wet=>.76f,
+            Floor.Tile or Floor.Steel=>1.13f,
+            Floor.Boards=>.61f,_=>1
+        };
+    }
     public int ShoeVariant{get;private set;}
     public bool ShoeRunning{get;private set;}
     internal void CaptureFoot(System.Action<string,float,float,float> marker){
-        var shoe=shoes[(next-1)%shoes.Length];
+        var shoe=LastShoe;
         marker(shoe.clip.name,shoe.pitch,shoe.volume,shoe.panStereo);
     }
+    // Zero at heel contact, one full turn per pair of steps. Keep fractional
+    // progress when the player changes pace between two contacts.
+    float interval;
+    internal float FootPhase=>Mathf.PI*((next&1)+(interval>0?distance/interval:0));
+    float Interval(bool fast)=>(fast?1.055f:.785f)*(next%2==0?1:.973f);
     public void Track(float travel,bool fast){
         if(travel<=.0002f)return;
+        float stride=Interval(fast);
+        if(interval>0&&stride!=interval)distance*=stride/interval;
+        interval=stride;
         distance+=travel;
-        float interval=(fast?1.055f:.785f)*(next%2==0?1:.973f);
         if(distance<interval)return;
         distance%=interval;
         Foot(fast,false);
+        interval=Interval(fast);
         ShoeContacts++;ShoeVariant=sampleId;ShoeRunning=fast;
     }
     float StepGain(bool fast,bool land)=>.255f*Steps*Steps*(land?1.35f:fast?1.09f:.86f);

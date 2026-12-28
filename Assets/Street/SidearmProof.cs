@@ -5,10 +5,23 @@ using Q=UnityEngine.Quaternion;
 using static UnityEngine.Mathf;
 
 public partial class Walk {
+    static void SaveAudition(string path,string title,float[] mix,short channels=1){
+        const int hz=44100;
+        float peak=0;
+        foreach(float s in mix)peak=Max(peak,Abs(s));
+        Debug.Log($"PISTOL AUDIO {title} peak={peak:F3}");
+        using(var w=new System.IO.BinaryWriter(System.IO.File.Create(System.IO.Path.Combine(path,title+".wav")))){
+            w.Write(0x46464952);w.Write(36+mix.Length*2);w.Write(0x45564157);
+            w.Write(0x20746d66);w.Write(16);w.Write((short)1);w.Write(channels);
+            w.Write(hz);w.Write(hz*2*channels);w.Write((short)(2*channels));w.Write((short)16);
+            w.Write(0x61746164);w.Write(mix.Length*2);
+            foreach(float v in mix)w.Write((short)(v*.88f/Max(.84f,peak)*32767));
+        }
+    }
     // Offline audition uses the exact original clips and animation beats.
     void Audition(string path){
         const int hz=44100;
-        float[] mix=new float[hz*2];
+        float[] mix=new float[hz*5/2];
         void At(Clack cue,float time,float gain){
             var clip=mechanics[(int)cue];var samples=new float[clip.samples];
             clip.GetData(samples,0);
@@ -16,27 +29,18 @@ public partial class Walk {
             for(int i=0;i<samples.Length&&i+offset<mix.Length;i++)mix[i+offset]+=samples[i]*gain;
         }
         void Save(string title){
-            float peak=0;
-            foreach(float s in mix)peak=Max(peak,Abs(s));
-            Debug.Log($"PISTOL AUDIO {title} peak={peak:F3}");
-            using(var w=new System.IO.BinaryWriter(System.IO.File.Create(System.IO.Path.Combine(path,title+".wav")))){
-                w.Write(0x46464952);w.Write(36+mix.Length*2);w.Write(0x45564157);
-                w.Write(0x20746d66);w.Write(16);w.Write((short)1);w.Write((short)1);
-                w.Write(hz);w.Write(hz*2);w.Write((short)2);w.Write((short)16);
-                w.Write(0x61746164);w.Write(mix.Length*2);
-                foreach(float v in mix)w.Write((short)(v*.88f/Max(.84f,peak)*32767));
-            }
+            SaveAudition(path,title,mix);
             System.Array.Clear(mix,0,mix.Length);
         }
         At(Clack.Glove,0,.4f);
         foreach(var beat in loadBeats)At(beat.cue,beat.time*AssemblyBeat.Seconds,beat.level);
         Save("Latch");
         foreach(var room in new[]{Clack.Street,Clack.Inside,Clack.Tunnel}){
-            At(Clack.Fire,.083f,.91f);At(room,.083f,.37f);At(room,.083f+(room==Clack.Tunnel?.052f:.022f),.224f);
-            At(Clack.Forward,.115f,.42f);At(Clack.Brass,.437f,.28f);Save("Echo"+room);
+            At(Clack.Fire,.083f,.91f);At(room,.099f,.32f);At(room,.099f+(room==Clack.Tunnel?.038f:.013f),.218f);
+            At(Clack.Forward,.115f,.31f);At(Clack.Brass,.477f,.127f);Save("Echo"+room);
         }
-        At(Clack.Fire,.08f,.91f);At(Clack.Street,.08f,.34f);At(Clack.Lock,.133f,.42f);
-        At(Clack.Brass,.4f,.36f);At(Clack.Dry,.969f,.73f);Save("Dry");
+        At(Clack.Fire,.08f,.91f);At(Clack.Street,.096f,.32f);At(Clack.Lock,.105f,.405f);
+        At(Clack.Brass,.517f,.127f);At(Clack.Dry,.969f,.73f);Save("Dry");
     }
     IEnumerator SidearmProof(string path){
         int errors=0;
@@ -124,10 +128,11 @@ public partial class Walk {
         Place(start,angle.y,angle.x);
         Frames(RoundToInt(AssemblyBeat.HandOff/dt));
         int loadStart=emitter;
-        for(int n=0;n<=106;n++){
+        int duration=RoundToInt(AssemblyBeat.Seconds/dt);
+        for(int n=0;n<=duration+4;n++){
             if(n>0)Frames(1);
             if(motion&&n%2==0)Snap(path,"Load"+(n/2).ToString("D2"),768);
-            switch(n){
+            switch(RoundToInt(n*103f/duration)){
                 case 17:Shot("Offer");break;
                 case 26:Shot("Align");break;
                 case 32:Shot("Guided");break;
@@ -222,7 +227,7 @@ public partial class Walk {
         Check(Held<0&&cargo.parts[0].place==Where.Basket&&cargo.parts[1].place==Where.Basket,"both slots occupied");
         Shot("Pair");Look(ParcelCenter(0));Middle();Frames(31);
         Check(Held==Receiver,"pick exact basket slot");
-        Look(ParcelCenter(1));Middle();Frames(108);
+        Look(ParcelCenter(1));Middle();Frames(duration+6);
         Check(ArmReady&&cargo.rounds==Capacity,"assemble in reverse order");
         Bike();Middle();Frames(31);
         for(int j=1;j<=Worlds;j++){

@@ -207,6 +207,7 @@ public partial class Walk {
     void DisposeCargo(){
         foreach(var a in parcels)if(a)Destroy(a.gameObject);
         if(droppedMetal)Destroy(droppedMetal);
+        scars?.Dispose();scars=null;
         sidearm?.Release();DisposeInk();ReleaseMechanics();
     }
 }

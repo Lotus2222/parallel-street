@@ -21,7 +21,7 @@ internal sealed partial class WristRig {
     static V GloveAxes(V a)=>new V(-a.z,-a.y,a.x);
     // Positional constraints on three joints per digit. Keep the orientation
     // of the glove seams along the phalanges as the contact chain curls.
-    void Digit(int first,GripPath path,V heel,Q palm){
+    void Digit(int first,GripPath path,V heel,Q palm,float rail){
         V Bind(int k)=>-nodes[k].bind.GetColumn(3);
         V P=Bind(first),U=Bind(first+1),T=Bind(first+2);
         V tip=first%27==4?Pt(17.59f,-4.01f,-.49f):
@@ -67,19 +67,42 @@ internal sealed partial class WristRig {
         // the thumb stays opposed until the magazine is clear.
         if(first<right&&arm.action==Manipulation.Join){
             float u=arm.move,lag=(digit==4?1.25f:digit)*.0065f;
+            if(rail>0){
+                // The index pad rests on the bevel, the middle pad on the
+                // cheek and the thumb at the rear corner. Keep the little
+                // finger outboard of the dominant thumb during the draw.
+                float pressure=Ease(.612f+lag,AssemblyBeat.Grasp,u)*
+                    (1-Ease(AssemblyBeat.LetGo-.007f-lag,.808f-lag,u));
+                if(digit==4){
+                    V pin=Pt(0,.978148f,.207912f);
+                    q1=Q.Slerp(q1,Q.Euler(-8,23,25),rail);
+                    q2=Q.Slerp(q2,Q.AngleAxis(8,pin),rail);
+                    q3=Q.Slerp(q3,Q.AngleAxis(6,pin),rail);
+                }else{
+                    Vector4 curl=slideGrip[digit];
+                    float slack=1-pressure;
+                    q1=Q.Slerp(q1,Q.AngleAxis(Max(-9,curl.x-4*slack),V.up)*Q.AngleAxis(curl.w,V.forward),rail);
+                    q2=Q.Slerp(q2,Q.AngleAxis(Max(0,curl.y-5*slack),V.up),rail);
+                    q3=Q.Slerp(q3,Q.AngleAxis(Max(0,curl.z-3*slack),V.up),rail);
+                }
+            }
             float Release(float delay){
-                float a=Ease(.471f+lag+delay,.538f+lag+delay,u)*(1-Ease(.544f+lag,.628f+lag,u));
-                float b=Ease(.777f+lag+delay,.832f+lag+delay,u);
+                float a=Ease(.477f+lag+delay,.531f+lag+delay,u)*(1-Ease(.559f,.616f+lag,u));
+                float b=Ease(.797f+lag+delay,.845f+lag+delay,u)*(1-Ease(.888f+lag,.974f,u));
                 return Max(a,b);
             }
             if(digit==4){
-                q1=Q.Slerp(q1,Q.identity,.24f*Release(.006f));
-                q2=Q.Slerp(q2,Q.identity,.49f*Release(0));
-                q3=Q.Slerp(q3,Q.identity,.63f*Release(0));
+                q1=Q.Slerp(q1,Q.Euler(-7,26,4),.71f*Release(.008f));
+                q2=Q.Slerp(q2,Q.identity,.55f*Release(.004f));
+                q3=Q.Slerp(q3,Q.identity,.69f*Release(0));
             }else{
-                q1=Q.Slerp(q1,Q.AngleAxis(21+digit*4,V.up),.61f*Release(.012f));
-                q2=Q.Slerp(q2,Q.AngleAxis(28+digit*4,V.up),.75f*Release(.006f));
-                q3=Q.Slerp(q3,Q.AngleAxis(12+digit*2,V.up),.82f*Release(0));
+                // The index leads into the next contact. The ring and
+                // little fingers stay loosely gathered against the palm.
+                V open=freeSwing[digit];
+                Q spread=Q.AngleAxis(open.x,V.up)*Q.AngleAxis(-4+digit*2,V.forward);
+                q1=Q.Slerp(q1,spread,.92f*Release(.008f));
+                q2=Q.Slerp(q2,Q.AngleAxis(open.y,V.up),.94f*Release(.004f));
+                q3=Q.Slerp(q3,Q.AngleAxis(open.z,V.up),.96f*Release(0));
             }
         }
         contactPose[first]=new Pose{pos=P-Bind(nodes[first].parent),rot=q1};
@@ -100,10 +123,10 @@ internal sealed partial class WristRig {
                 stop.b+=Pt(.93f,-.62f,0)*arc;
                 stop.c+=Pt(2.02f,-1.39f,-.11f)*arc;stop.d+=Pt(2.52f,-1.79f,.06f)*arc;
                 return stop;
-            case 1:return new GripPath(Pt(.38f,.17f,-4.13f),Pt(-2.05f,.21f,-3.08f),Pt(-2.69f,.25f,-.54f));
-            case 2:return new GripPath(Pt(.39f,-1.58f,-4.32f),Pt(-2.01f,-1.59f,-3.6f),Pt(-3.06f,-1.47f,-1.4f));
-            case 3:return new GripPath(Pt(.78f,-2.83f,-4.27f),Pt(-1.13f,-2.91f,-4.03f),Pt(-2.68f,-2.75f,-2.68f));
-            default:return new GripPath(Pt(-1.13f,2.78f,3.99f),Pt(-3.11f,2.42f,2.34f),Pt(-3.15f,1.69f,-.15f));
+            case 1:return new GripPath(Pt(.24f,.09f,-4.2f),Pt(-1.92f,.19f,-3.21f),Pt(-2.32f,.22f,-.52f));
+            case 2:return new GripPath(Pt(.39f,-1.19f,-4.32f),Pt(-2.01f,-1.18f,-3.6f),Pt(-2.91f,-1.01f,-1.4f));
+            case 3:return new GripPath(Pt(.69f,-2.48f,-4.29f),Pt(-1.1f,-2.36f,-4.03f),Pt(-2.7f,-2.18f,-2.61f));
+            default:return new GripPath(Pt(-1.13f,2.29f,3.97f),Pt(-2.91f,1.86f,2.26f),Pt(-2.96f,1.12f,-.19f));
         }
     }
     // Support wraps the knuckles of the other glove, with a forward thumb.
@@ -113,18 +136,16 @@ internal sealed partial class WristRig {
         return new GripPath(Pt(1.33f+.47f*j,y+.18f,-4.18f-1.71f*sz),
             Pt(1.33f+.47f*j-2.52f*sz,y+.36f,-4.09f-1.73f*sz),Pt(1.33f+.47f*j-4.39f*sz,y+.43f,-3.95f));
     }
-    static GripPath ClampPart(int j,bool top){
-        if(top&&j==4)return new GripPath(Pt(-.42f,2.67f,4.38f),
-            Pt(-.49f,.25f,3.91f),Pt(-.06f,-2.04f,3.81f));
+    // MCP, PIP, DIP flexion and spread at the metacarpal.
+    static readonly Vector4[] slideGrip={
+        new Vector4(10,26,24,4),new Vector4(1,11,13,0),
+        new Vector4(0,16,9,-5),new Vector4(-9,3,2,1)
+    };
+    static readonly V[] freeSwing={Pt(8,12,4),Pt(16,26,12),Pt(24,37,17),Pt(33,49,19)};
+    static GripPath ClampPart(int j){
         const float half=1.18f;
         if(j==4)return new GripPath(Pt(-.35f,3.52f,3.71f),Pt(-2.11f,3.33f,2.13f),Pt(-1.99f,2.94f,-.46f));
         float y=2.27f-j*1.96f;
-        if(top){
-            // Overhand grip. Curl around the far cheek of the slide and
-            // keep the fingertips outside the lower receiver.
-            return new GripPath(Pt(.56f,y+.13f,-3.44f),
-                Pt(-1.89f,y+.2f,-3.48f),Pt(-3.94f,y+.25f,-2.93f));
-        }
         if(j==3)return new GripPath(Pt(.05f,-3.37f,-3.49f),
             Pt(-1.72f,-3.27f,-2.80f),Pt(-2.43f,-3.18f,-.81f));
         if(j==0)return new GripPath(Pt(-.02f,y+.11f,-4.03f),
@@ -151,7 +172,7 @@ internal sealed partial class WristRig {
             pole+=Pt(.63f*gather-.27f*reach,.12f*seat-.24f*reach,.1f*spring);
         }else{
             shoulder+=Pt(2.31f*gather+5.24f*reach,1.1f*seat+4.32f*reach,1.9f*gather-3.46f*reach+3.3f*retract);
-            pole+=Pt(-.46f*gather-.62f*reach,.26f*seat+.48f*reach,.31f*retract);
+            pole+=Pt(-.46f*gather-.53f*reach,.26f*seat-.14f*reach,.31f*retract);
         }
         V toBody=shoulder-anchor;
         float span=Clamp(toBody.magnitude,14,63.92f);
@@ -162,7 +183,7 @@ internal sealed partial class WristRig {
         V lower=(along*line+Sqrt(Max(0,fore*fore-along*along))*bend).normalized;
         // The shoulder follows when the arm is reaching across the body.
         // Do not let a fixed elbow force a right-angle bend at the wrist.
-        float limit=main?35+5*gather:36+6*reach;
+        float limit=main?35+5*gather:36-4*reach;
         return V.RotateTowards(neutral*V.left,lower,limit*Deg2Rad,0);
     }
     // The thumb closes diagonally over the first two fingers. Each
@@ -197,9 +218,8 @@ internal sealed partial class WristRig {
         contactPose[root+3]=new Pose{pos=offset*cup*(-(V)nodes[root+3].bind.GetColumn(3)),rot=offset*cup};
         for(int j=0;j<5;j++){
             GripPath path=rightHand?Strong(j,touch):Support(j);
-            if(pinch>0)path=path.Toward(rightHand?HandCarry(j):ClampPart(j,false),pinch);
-            if(top>0)path=path.Toward(ClampPart(j,true),top);
-            Digit(root+4+j*3,path,heel,cup);
+            if(pinch>0)path=path.Toward(rightHand?HandCarry(j):ClampPart(j),pinch);
+            Digit(root+4+j*3,path,heel,cup,top);
         }
     }
     void SolveContacts(V p,Q q,V mp,Q mq,float back,bool mag,bool join,float u,float aim){
@@ -217,26 +237,28 @@ internal sealed partial class WristRig {
         // base at the end of the stroke. No movement along the grip after lock.
         float seat=Ease(.296f,.432f,u);
         V onMag=mp+mq*Pt(-.18f*seat,-9.19f-7.18f*seat,-.04f*seat);
-        V onSlide=Pt(-.03f,.37f,-.59f+back*3.55f);
-        V hold=onMag;
-        float reach=Ease(.485f,.617f,u);
-        if(u>.452f){
-            // Two tangent-matched curves take the palm clear of the grip
-            // and over the slide. Braking happens at the contact, not mid-air.
-            float t=InverseLerp(.452f,AssemblyBeat.Grasp,u);
-            float f=Lerp(t,t*t*(3-2*t),.58f);
-            V outside=Pt(-13.1f,-5.13f,5.4f),tangent=Pt(.25f,6.71f,-1.36f);
-            hold=f<.5f?Swing(onMag,Pt(-2.4f,-19.54f,4.89f),outside-tangent,outside,2*f)
-                       :Swing(outside,outside+tangent,Pt(1.93f,9.16f,-.96f),onSlide,2*f-1);
-        }
-        hold.y+=2.34f*Ease(.569f,.607f,u)*(1-Ease(.618f,AssemblyBeat.Grasp,u));
-        float release=Ease(.768f,.827f,u);
-        float peel=Ease(.799f,.94f,u);
-        hold+=Pt(-1.4f*release-10.7f*peel,7.28f*release-17.8f*Ease(.846f,.983f,u),2.51f*release+2.9f*peel);
-        Q angle=Q.Slerp(mq,Q.LookRotation(V.left,V.forward),reach);
-        float swing=Sin(PI*reach);
-        angle*=Q.Euler(9.7f*swing-12.4f*peel,7.3f*swing+10*peel,-10.4f*swing+19*peel);
-        SolveHand(false,p+q*hold,q*angle,Pt(2.16f,-.62f,Lerp(7.59f,8.08f,reach)),5.8f,1,reach,0);
+        // Plan the actual wrist pivot, independent of finger opening and
+        // palm rotation. Drop away from the floorplate before moving left.
+        V magHeel=Pt(2.16f,-.62f,7.59f),guardHeel=Pt(4.18f,-1.64f,5.41f);
+        V Wrist(V h)=>Pt(-h.x,h.y,h.z);
+        V start=onMag+mq*Wrist(magHeel);
+        V grip=Pt(-7.38f,-8.79f,9.31f+(u<AssemblyBeat.LetGo?back:1)*3.55f);
+        V outside=Pt(-12.1f,-15,9.8f),tangent=Pt(-2,5.9f,.21f);
+        float t=Ease(.452f,AssemblyBeat.Grasp,u);
+        V wrist=t<=.5f?Swing(start,start+Pt(-1,-6.4f,.04f),outside-tangent,outside,2*t)
+                       :Swing(outside,outside+tangent,Pt(-10.4f,-8.8f,9.11f),grip,2*t-1);
+        // Let the slide go forward on its own. The returning forearm
+        // travels below the grip and only then wraps the firing hand.
+        wrist+=Pt(-6.5f,-.74f,.62f)*Ease(AssemblyBeat.LetGo-.006f,.842f,u);
+        if(u>.842f)wrist=Swing(wrist,Pt(-16,-11,12.3f),Pt(-9,-11.5f,6.8f),
+            Pt(0,-6.49f,1.24f)+A.Cant*Wrist(guardHeel),Ease(.842f,.98f,u));
+        float wrap=Ease(.85f,.966f,u);
+        float rail=Ease(.493f,.628f,u)*(1-Ease(.832f,.967f,u));
+        V heel=V.Lerp(magHeel,guardHeel,wrap);
+        const float cup=5.8f;
+        Q side=Q.Euler(33,-11,-4)*Q.AngleAxis(-cup,V.up);
+        Q angle=Q.Slerp(mq,side,rail);
+        SolveHand(false,p+q*(wrist-angle*Wrist(heel)),q*angle,heel,Lerp(cup,.91f,wrap),1-wrap,rail,0);
     }
     static V Swing(V a,V b,V c,V d,float t){
         float r=1-t;

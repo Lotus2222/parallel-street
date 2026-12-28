@@ -17,4 +17,6 @@ ActionTakes.bytes contains eight consecutive 480 ms clips, each with 21,168 samp
 | Dry | 78.737–79.090, 89.800–90.070 | Empty click and reset |
 | Transfer | 5.253–5.676, 21.180–21.367 | Glove release and regrip |
 
-A fired shot cues Forward after 32 ms to align its main transient with the end of slide motion. The dry field report remains at the instant of discharge. Lock uses a 53 ms delay.
+Assembly takes 2.06 seconds. Starting with the magazine in hand adds a 300 ms handoff. The game schedules Seat, Back and Forward slightly ahead of their visible stops to account for the recorded onset offsets. Cloth and spring tails taper separately so that the contacts remain distinct.
+
+On discharge, Forward starts after 32 ms. Its main transient coincides with the end of slide motion. The last shot uses Lock after 25 ms. The field recording starts immediately. The case bounces are original synthesized sounds with floor-dependent gain.

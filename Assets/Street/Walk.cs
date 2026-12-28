@@ -211,6 +211,8 @@ public partial class Walk : MonoBehaviour
         Cursor.visible=!on;Cursor.lockState=on?CursorLockMode.Locked:CursorLockMode.None;
     }
     void Place(Vector3 v,float a,float b){
+        pressPending=false;
+        carried=drive=Vector3.zero;
         LeaveStool();
         body.enabled=false; transform.position=v; body.enabled=true;
         yaw=a;pitch=b;
@@ -220,6 +222,7 @@ public partial class Walk : MonoBehaviour
     }
     void Update(){
         if(proof)return;
+        if(!Application.isFocused||settingsOpen||chapter==Beat.Torn||Cursor.lockState!=CursorLockMode.Locked)pressPending=false;
         if(!Application.isFocused)return;
         float veilDelta=Mathf.Min(Time.unscaledDeltaTime,.2f);
         if(chapter==Beat.Torn){
@@ -309,6 +312,7 @@ public partial class Walk : MonoBehaviour
         string path=args[Array.IndexOf(args,"-streetProof")+1];
         Directory.CreateDirectory(path);
         Debug.Log("Alley graphics: "+SystemInfo.graphicsDeviceName+" | "+SystemInfo.graphicsDeviceType);
+        if(Array.IndexOf(args,"-streetStrike")>=0){yield return StrikeProof(path);yield break;}
         if(Array.IndexOf(args,"-streetSidearm")>=0){yield return SidearmProof(path);yield break;}
         if(Array.IndexOf(args,"-streetWave")>=0){yield return WaveProof(path);yield break;}
         if(Array.IndexOf(args,"-streetFieldBook")>=0){yield return FieldBookProof(path);yield break;}

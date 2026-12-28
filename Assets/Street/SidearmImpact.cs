@@ -71,9 +71,29 @@ public partial class Walk {
         }
         return true;
     }
+    StreetPock scars;
     void ResolveImpact(Ray ray){
-        if(Refuge(World)||quiet<Grace||!tenant)return;
-        if(!ShotPath(ray,out var point)){
+        // Test the same centre ray against the visible street even in an empty
+        // or safe world. A struck body absorbs the shot before the far wall.
+        int slot=World;
+        bool awake=!Refuge(slot)&&quiet>=Grace&&tenant;
+        V point=default;
+        bool bodyHit=awake&&ShotPath(ray,out point);
+        float limit=bodyHit?V.Distance(ray.origin,point):105f;
+        if(TryStreetSurface(ray,limit,out var face)){
+            // The window shader exposes the watcher through a cutout in an
+            // otherwise solid facade. ShotPath already verified the opening.
+            bool aperture=bodyHit&&visitor.window&&
+                Abs(V.Dot(face.point-visitor.foot,visitor.normal))<.09f;
+            if(!aperture||face.kind==SurfaceKind.Glass){
+                scars??=new StreetPock(id=>Street(id).transform);
+                scars.Add(slot,face,ray.direction);
+                SoundImpact(face);
+            }
+            if(!aperture)bodyHit=false;
+        }
+        if(!awake)return;
+        if(!bodyHit){
             // Sound can betray a player to an existing watcher. It never
             // changes the appearance clock, grace period or encounter count.
             if(!Stunned&&chapter==Beat.Watch&&tenant.gameObject.activeSelf){
