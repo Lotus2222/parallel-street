@@ -1,5 +1,10 @@
 Shader "Lane/Anchor/Bellows" {
- Properties { _Dye("Street light",Color)=(1,1,1,1) }
+ Properties {
+    _Dye("Street light",Color)=(1,1,1,1)
+    _MainTex("Shell",2D)="white"{}
+    [Normal] _BumpMap("Surface detail",2D)="bump"{}
+    _MetallicGlossMap("Metal and smoothness",2D)="black"{}
+ }
  SubShader{
  Tags { "RenderType"="Opaque" "Queue"="Geometry+4" "DisableBatching"="True" }
  Cull Off ZWrite On ZTest LEqual
@@ -55,12 +60,15 @@ Shader "Lane/Anchor/Bellows" {
  #include "Lighting.cginc"
  #include "AutoLight.cginc"
  float4 _Dye; float3 _StreetSky;
- struct Input {float4 vertex:POSITION;float3 normal:NORMAL;float4 color:COLOR;float3 bind:TEXCOORD1;};
- struct Out {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 n:TEXCOORD1;float3 bind:TEXCOORD2;float4 tint:TEXCOORD3; SHADOW_COORDS(4)};
+ sampler2D _MainTex,_BumpMap,_MetallicGlossMap;
+ struct Input {float4 vertex:POSITION;float3 normal:NORMAL;float4 tangent:TANGENT;float4 color:COLOR;float2 uv:TEXCOORD0;float3 bind:TEXCOORD1;};
+ struct Out {float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 n:TEXCOORD1;float3 bind:TEXCOORD2;float4 tint:TEXCOORD3; SHADOW_COORDS(4)
+    float2 uv:TEXCOORD5;float4 tangent:TEXCOORD6;};
  Out vert(Input v){
     Out o;o.pos=UnityObjectToClipPos(v.vertex);
     o.world=mul(unity_ObjectToWorld,v.vertex).xyz;o.n=UnityObjectToWorldNormal(v.normal);
-    o.tint=v.color;o.bind=v.bind;
+    o.tint=v.color;o.bind=v.bind;o.uv=v.uv;
+    o.tangent=float4(mul((float3x3)unity_ObjectToWorld,v.tangent.xyz),v.tangent.w*unity_WorldTransformParams.w);
     TRANSFER_SHADOW(o)
     return o;
  }
@@ -77,26 +85,43 @@ Shader "Lane/Anchor/Bellows" {
     #ifdef PANE_VIEW
         depth=PaneDepth(i.world);
     #endif
-    float3 n=normalize(i.n)*(face>0?1:-1);
+    float3 n=normalize(i.n);
+    float metal=0.,shine=i.tint.a;
+    float3 base=i.tint.rgb;
+    float pits=.5;
+    if(i.tint.a<.01){
+        // Keep the same pane, illumination and ink front as the cuffs.
+        // The packaged body provides UVs, tangents and a 2-channel mask.
+        float3 t=i.tangent.xyz-n*dot(i.tangent.xyz,n);
+        t*=rsqrt(max(dot(t,t),1e-7));
+        float3 b=cross(n,t)*i.tangent.w;
+        float3 detail=UnpackNormal(tex2D(_BumpMap,i.uv));
+        n=normalize(n*max(.2,detail.z)+.78*(t*detail.x+b*detail.y));
+        base=tex2D(_MainTex,i.uv).rgb;
+        float4 mask=tex2D(_MetallicGlossMap,i.uv);
+        metal=mask.r;shine=saturate(.085+.58*mask.a+.34*metal);
+    }else{
+        float3 p=i.bind;
+        float stains=rough(p*22.2)*.62+rough(p*86.9)*.26+rough(p*355.4)*.12;
+        pits=rough(195.*p);
+        base*=lerp(float3(.42,.32,.25),float3(1.13,1.11,1.09),smoothstep(.10,.65,stains));
+        base*=1.-.28*smoothstep(.72,.86,pits);
+    }
+    n*=face>0?1:-1;
     float3 v=normalize(_WorldSpaceCameraPos-i.world);
     float3 light=normalize(_WorldSpaceLightPos0.xyz);
-    float3 p=i.bind;
     float3 field=_StreetSky;
     float day=saturate(dot(field,float3(.24,.49,.16)));
-    float stains=rough(p*22.2)*.62+rough(p*86.9)*.26+rough(p*355.4)*.12;
-    float pits=rough(195.*p);
-    float3 base=i.tint.rgb*lerp(float3(.42,.32,.25),float3(1.13,1.11,1.09),smoothstep(.10,.65,stains));
-    base*=1.-.28*smoothstep(.72,.86,pits);
     float shade=SHADOW_ATTENUATION(i);
     float diff=saturate((dot(n,light)+.21)*.83);
     float rim=pow(1.-saturate(dot(n,v)),3.);
     float3 fill=(.197+field*.29)*(.9+.32*n.y);
     float3 key=_LightColor0.rgb*(.32+.29*day);
-    float gloss=pow(saturate(dot(normalize(v+light),n)),lerp(13.,51.,i.tint.a));
+    float gloss=pow(saturate(dot(normalize(v+light),n)),lerp(13.,51.,shine)+31.*metal);
     float fres=.017*rim+.029*rim*day;
     float3 c=base*(fill+key*diff*(.14+.86*shade));
-    c+=.31*gloss*i.tint.a*(.14+.86*shade)*(pits+.5)+fres;
-    c+=base*(.063+.078*saturate(dot(n,v)))+float3(.024,.011,.009)*i.tint.a;
+    c+=.31*gloss*shine*(.14+.86*shade)*(pits+.5)*lerp(float3(1,1,1),1.35*base,metal)+fres;
+    c+=base*(.063+.078*saturate(dot(n,v)))+float3(.024,.011,.009)*shine;
     c*=_Dye.rgb;
     c+=.014*field;
     if(_Scattered>0.){

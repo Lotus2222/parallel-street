@@ -73,8 +73,8 @@ public partial class Walk {
             }
         }
         Posts(1,"garden", -3.67f,-6,3.95f,5.9f,-4.07f,11.94f,3.85f,17.4f,-3.7f,30.8f,4.29f,37.8f,-4.92f,47.2f);
-        Posts(2,"landing",5.14f,12.65f,-4.79f,18.45f,5.73f,37.86f,-4.35f,47.68f);
-        Road(2,-2.7f,9.92f,9,"stairs");
+        Posts(StreetIndex.Spore,"fern",3.05f,12.65f,-3.03f,18.45f,2.92f,37.86f,-3.05f,47.68f);
+        Road(StreetIndex.Spore,-2.51f,9.92f,9,"mycelium");
         Posts(3,"streetlamp",2.77f,10.65f,-2.77f,35.19f,2.77f,46.58f);
         Road(3,-2.81f,3.14f,9,"bench");Road(3,2.79f,9,10,"bench");
         Road(3,-2.94f,33.55f,2,"bench");Road(3,3.74f,49.78f,10,"bench");
@@ -110,7 +110,8 @@ public partial class Walk {
                      w==13?"old tree":w==16?"orchard":"hollow");
             }
         }
-        for(int j=0;j<4;j++)Road(14,j%2==0?-1.82f:1.93f,9.37f+10.84f*j,11+j%2,"checkers");
+        Road(14,-1.82f,9.37f,11,"vine trellis");Road(14,1.93f,20.21f,12,"scriptorium");
+        Road(14,-1.82f,31.05f,11,"dyer's arch");Road(14,1.93f,41.89f,12,"cross-stone");
         Road(15,2.85f,7.18f,13,"hatch");Road(15,-2.8f,18.53f,15,"hatch");
         Road(15,2.81f,30.23f,10,"hatch");Road(15,-2.64f,41.9f,13,"hatch");
         haunts[15].Add(Figure(new V(-5.14f,-8.8f+1.42f,61.81f),2,"viaduct",6));
@@ -158,14 +159,34 @@ public partial class Walk {
             Road(StreetIndex.Shambhala,-1.98f,38.75f,1,"lotus terrace",4.9f);
             Road(StreetIndex.Shambhala,2.02f,47.17f,8,"high pass",4.4f);
         }
-        if(Worlds>=StreetIndex.Bharata){
-            const int w=StreetIndex.Bharata;
-            Road(w,-1.88f,6.41f,8,"awning",4.5f);
-            Road(w,1.94f,14.83f,2,"lamp",4.4f);
-            Road(w,-1.95f,22.68f,7,"colonnade",4.7f);
-            Road(w,1.96f,30.24f,10,"courtyard",4.8f);
-            Road(w,-1.93f,39.2f,1,"banyan",4.7f);
-            Road(w,1.85f,48.6f,8,"tank",5.3f);
+        if(Worlds>=StreetIndex.Matera){
+            const int w=StreetIndex.Matera;
+            Road(w,-2.52f,6.15f,8,"stairs",4.4f);
+            Road(w,2.51f,15.3f,2,"lantern",4.7f);
+            Road(w,3.94f,22.5f,15,"parapet",8.6f);
+            Road(w,-2.54f,24,7,"arcade",4.6f);
+            Road(w,2.54f,32.4f,10,"shutter",4.3f);
+            Road(w,-2.56f,38,1,"stairs",4.8f);
+            Road(w,-3.94f,44,15,"parapet",8.6f);
+            Road(w,2.28f,47.8f,8,"terrace",5.2f);
+        }
+        if(Worlds>=StreetIndex.Arles){
+            const int w=StreetIndex.Arles;
+            Road(w,-1.86f,6.7f,8,"terrace",4.5f);
+            Road(w,1.91f,14.85f,2,"shutters",4.4f);
+            Road(w,-1.88f,22.72f,7,"lamp",4.7f);
+            Road(w,1.94f,30.18f,10,"balcony",4.8f);
+            Road(w,-1.91f,38.65f,1,"cypress",4.7f);
+            Road(w,1.87f,48.54f,8,"quay",5.3f);
+        }
+        if(Worlds>=StreetIndex.Gorge){
+            const int w=StreetIndex.Gorge;
+            Road(w,-1.88f,6.41f,8,"inn",4.5f);
+            Road(w,1.94f,14.83f,2,"footbridge",4.4f);
+            Road(w,-1.95f,22.68f,7,"stairs",4.7f);
+            Road(w,1.96f,30.24f,10,"tea-house",4.8f);
+            Road(w,-1.93f,39.2f,1,"demolition",4.7f);
+            Road(w,1.85f,48.6f,8,"flood-line",5.3f);
         }
         if(Worlds>=StreetIndex.Expressionism){
             const int w=StreetIndex.Expressionism;
@@ -209,8 +230,8 @@ public partial class Walk {
         Beyond(1,2.32f,-13.43f,69.65f,2,"lower orchard");
         Beyond(1,-4.8f,-13.43f,69.42f,10,"lower orchard");
         Beyond(1,-11.9f,-13.43f,69.2f,2,"lower orchard");
-        Beyond(2,-8.4f,-13.43f,69.65f,1,"concrete deck");
-        Beyond(2,6.73f,-10.89f,93,2,"crescent roof");
+        Beyond(StreetIndex.Spore,-9.52f,-6.94f,59.65f,1,"orchid");
+        Beyond(StreetIndex.Spore,8.73f,-6.94f,60.4f,2,"garland");
         Beyond(3,17.9f,-15.54f,87.1f,2,"cinema steps");
         Beyond(4,-3.67f,-8.19f,89.52f,7,"wharf lamp");
         Beyond(4,4.91f,-8.29f,58.61f,1,"crates");
@@ -231,8 +252,8 @@ public partial class Walk {
         Beyond(12,3.82f,-8.42f,84.42f,2,"print studio");
         Beyond(13,10.72f,-8.65f,77.7f,2,"hoop");
         Beyond(13,-7.49f,-8.62f,65.31f,9,"school parking");
-        Beyond(14,3.75f,-5.67f,77.36f,11,"pool stair");
-        Beyond(14,-11.83f,-8.32f,66.9f,12,"pool deck");
+        Beyond(14,3.75f,-8.35f,73.48f,11,"cloister steps");
+        Beyond(14,-5.91f,-8.35f,60.32f,12,"wine court");
         Beyond(15,2.4f,-7.37f,61.97f,13,"tracks");
         haunts[15].Add(new Site{foot=new V(2.774f,-5.01f,92.79f),normal=V.back,
             height=1.19f,span=1.04f,rise=1.38f,pose=5,window=true,place="control room",weight=8});

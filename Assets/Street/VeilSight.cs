@@ -26,9 +26,10 @@ public partial class Walk {
         distanceMap=new float[eyeW*eyeH];
         viewDepth=new RenderTexture(eyeW,eyeH,0,RenderTextureFormat.RFloat,RenderTextureReadWrite.Linear);
         viewDepth.Create();
-        LoadSites();FitSites();upper=PassageAir.Read(Worlds);
+        LoadSites();FitSites();BindLiftWindow();upper=PassageAir.Read(Worlds);
     }
     void CloseVeil(){
+        if(liftCarrier)liftCarrier.LiftMoved-=FollowLift;
         revision++;
         puppet?.Release();
         if(veilSkin)Destroy(veilSkin);if(veilPost)Destroy(veilPost);
@@ -143,6 +144,7 @@ public partial class Walk {
             case 14:return new Color(1.14f,.92f,1.06f);
             case 21:return new Color(.88f,.93f,.76f);
             case 22:return new Color(1.09f,.94f,.78f);
+            case StreetIndex.Matera:return new Color(.81f,.86f,1.03f);
             default:return Color.white;
         }
     }

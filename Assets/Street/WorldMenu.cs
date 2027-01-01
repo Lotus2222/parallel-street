@@ -12,24 +12,33 @@ public partial class Walk
     Font labels;
     public Material menuInk;
     int frameWidth,frameHeight;
-    const int columns=5;
+    const int columns=4,visibleRows=3,scrollBar=108;
+    const float cardWidth=300,CardHeight=168,cardGap=18,RowPitch=CardHeight+cardGap;
+    const float gridLeft=34,gridTop=92,gridHeight=visibleRows*RowPitch-cardGap;
+    static readonly Rect cardWindow=new Rect(gridLeft-6,gridTop-6,columns*(cardWidth+cardGap)-cardGap+12,gridHeight+12);
+    static readonly Rect track=new Rect(1302,gridTop,36,gridHeight);
+    float menuScroll,scrollGoal,thumbGrab;
     int RowCount=>(Worlds+columns-1)/columns;
-    float CardHeight=>RowCount>4?107:118;
-    float RowPitch=>CardHeight+(RowCount>4?12:14);
-    float Footer=>80+RowPitch*RowCount+5;
-    float PanelHeight=>Footer+67;
+    float ScrollLimit=>Mathf.Max(0,RowCount-visibleRows)*RowPitch;
+    float ThumbHeight=>Mathf.Clamp(track.height*visibleRows/RowCount,52,track.height);
+    float ThumbTop=>track.y+(track.height-ThumbHeight)*Mathf.InverseLerp(0,ScrollLimit,menuScroll);
+    // F2 has its own fixed layout, independent of the number of streets.
+    const float HintOffset=20;
+    float Footer=>lensPage?799:675;
+    float PanelHeight=>inventoryOpen?688:lensPage?866:756;
+    float PanelWidth=>inventoryOpen?1240:lensPage?1200:1360;
     // Stable public identifiers in Tab order. Asset numbers and travel keys
     // are separate. The hidden address never has a selectable card.
     static readonly string[] earthCodes={
-        "earth-14", "earth-317", "earth-1922", "earth-8080", "earth-52",
+        "earth-14", "earth-1922", "earth-8080", "earth-52",
         "earth-425", "earth-384", "earth-2000", "earth-273", "earth-618",
-        "earth-818", "earth-3", "earth-480", "earth-909", "earth-128",
-        "earth-365", "earth-67", "earth-24", "earth-8192", "earth-2",
+        "earth-818", "earth-3", "earth-130", "earth-1969", "earth-128",
+        "earth-365", "earth-79", "earth-24", "earth-8192", "earth-2",
         "earth-451", "earth-156", "earth-0660", "earth-13", "earth-303", "earth-1872",
-        "earth-42","earth-108","earth-1920","earth-700",
+        "earth-42","earth-108","earth-1920","earth-175","earth-1888","earth-1964","earth-1967",
     };
     const string UnlistedAddress="earth-404";
-    static string EarthCode(int slot)=>slot==Unlisted?UnlistedAddress:earthCodes[slot-1];
+    static string EarthCode(int slot)=>slot==Unlisted?UnlistedAddress:earthCodes[StreetIndex.Position(slot)-1];
     string MenuSubtitle=>EarthCode(World);
     static readonly float[] levels={7,17,24,12};
     static readonly Color amber=new Color32(255,216,155,255);
@@ -46,12 +55,15 @@ public partial class Walk
         previewVeil=true;PauseSigns();HideVeil();sound.StopPursuit();ClearView();
         int here=World;
         selected=here==Unlisted?returnTo:here;mouseDown=-1;
+        SetScroll((MenuRow(selected)-visibleRows/2)*RowPitch);
         frameWidth=Screen.width;frameHeight=Screen.height;
         var previous=eye.targetTexture;
         var active=RenderTexture.active;
         var origin=eye.transform.localPosition;
         var lens=eye.fieldOfView;
         try{
+            if(!lensOnly&&soldierRoot)soldierRoot.gameObject.SetActive(false);
+            if(!lensOnly&&fieldHands)fieldHands.gameObject.SetActive(false);
             // The menu keeps a little context around a tightly zoomed view.
             eye.fieldOfView=Mathf.Max(steam?59:patio?78:rain?75:48,lens);
             for(int i=0;i<Worlds;i++){
@@ -87,12 +99,15 @@ public partial class Walk
             eye.transform.localPosition=origin;
             eye.fieldOfView=lens;
             if(!lensOnly){ShowWorld(here);Physics.SyncTransforms();}
+            if(!lensOnly&&soldierRoot)soldierRoot.gameObject.SetActive(true);
+            if(!lensOnly&&fieldHands&&wrist.FieldActive)fieldHands.gameObject.SetActive(true);
             previewVeil=false;
         }
         settingsOpen=true;
         if(!proof)Lock(false);
     }
     void ReleaseViews(){
+        if(inventoryOpen){CloseStudio();CancelItemDrag();ReleaseItemPreview();inventoryOpen=false;}
         ReleaseLens();
         for(int i=0;i<views.Length;i++){
             if(views[i])RenderTexture.ReleaseTemporary(views[i]);
@@ -112,7 +127,7 @@ public partial class Walk
         if(!proof)Lock(true);
     }
     void OnDestroy(){
-        DisposeCargo();
+        DisposeStudio();ReleaseSoldier();DisposeCargo();
         wrist?.Dispose();wrist=null;
         CloseVeil();
         ReleaseTape();
@@ -122,30 +137,44 @@ public partial class Walk
     const int airBar=105,footBar=106,lensButton=107;
     const int audioButton=101,screenButton=102,backButton=103,goButton=104;
     Rect Zone(int id){
-        if(id==airBar||id==footBar)return new Rect(id==airBar?521:733,19,101,42);
-        if(id==audioButton)return new Rect(913,18,128,44);
-        if(id==screenButton)return new Rect(1057,18,114,44);
-        if(id==lensButton)return new Rect(649,Footer,179,46);
-        if(id==backButton)return new Rect(836,Footer,136,46);
-        if(id==goButton)return new Rect(983,Footer,187,46);
+        if(lensPage){
+            if(id==screenButton)return new Rect(1057,18,114,44);
+            if(id==backButton)return new Rect(836,Footer,136,46);
+            if(id==goButton)return new Rect(983,Footer,187,46);
+        }
+        if(id==airBar||id==footBar)return new Rect(id==airBar?597:838,20,115,50);
+        if(id==audioButton)return new Rect(1033,20,148,50);
+        if(id==screenButton)return new Rect(1200,20,126,50);
+        if(id==lensButton)return new Rect(739,Footer,192,54);
+        if(id==backButton)return new Rect(949,Footer,146,54);
+        if(id==goButton)return new Rect(1113,Footer,213,54);
+        if(id==scrollBar)return track;
         if(id<1||id>Worlds)return Rect.zero;
-        return new Rect(30+(id-1)%columns*231,80+MenuRow(id)*RowPitch,216,CardHeight);
+        return new Rect(gridLeft+(StreetIndex.Position(id)-1)%columns*(cardWidth+cardGap),
+            gridTop+MenuRow(id)*RowPitch-menuScroll,cardWidth,CardHeight);
     }
     int PickZone(Vector2 p){
-        for(int id=1;id<=Worlds;id++)if(Zone(id).Contains(p))return id;
+        if(ScrollLimit>0&&track.Contains(p))return scrollBar;
+        if(cardWindow.Contains(p))
+            for(int id=1;id<=Worlds;id++)if(Zone(id).Contains(p))return id;
         for(int id=audioButton;id<=lensButton;id++)if(Zone(id).Contains(p))return id;
         return -1;
     }
+    void SetScroll(float y){menuScroll=scrollGoal=Mathf.Clamp(y,0,ScrollLimit);}
+    void RevealCard(int id){
+        float top=MenuRow(id)*RowPitch;
+        SetScroll(Mathf.Clamp(menuScroll,top+CardHeight-gridHeight,top));
+    }
     void Press(int id){
-        if(id>=1&&id<=Worlds)selected=id;
+        if(id>=1&&id<=Worlds){selected=id;RevealCard(id);}
         else if(id==backButton)CloseSettings(false);
         else if(id==goButton)CloseSettings(true);
         else if(id==audioButton)sound.ToggleMute();
         else if(id==screenButton)ToggleScreen();
         else if(id==lensButton)ShowLens(false);
     }
-    float Scale=>settingsOpen?Mathf.Min(frameWidth/1328f,frameHeight/(PanelHeight+64)):Mathf.Min(frameWidth/1344f,frameHeight/756f);
-    Vector2 Corner=>new Vector2(frameWidth*.5f-(settingsOpen?600:540)*Scale,frameHeight*.5f-(settingsOpen?PanelHeight*.5f:286)*Scale);
+    float Scale=>settingsOpen?Mathf.Min(frameWidth/(PanelWidth+(lensPage?128:96)),frameHeight/(PanelHeight+64)):Mathf.Min(frameWidth/1344f,frameHeight/756f);
+    Vector2 Corner=>new Vector2(frameWidth*.5f-(settingsOpen?PanelWidth*.5f:540)*Scale,frameHeight*.5f-(settingsOpen?PanelHeight*.5f:286)*Scale);
     Vector2 Pointer{
         get{
             var m=Input.mousePosition;
@@ -153,34 +182,60 @@ public partial class Walk
             return (p-Corner)/Scale;
         }
     }
-    static int MenuRow(int id)=>(id-1)/columns;
+    static int MenuRow(int id)=>(StreetIndex.Position(id)-1)/columns;
     int VerticalCard(int id,int direction){
-        int row=MenuRow(id),col=(id-1)%columns;
+        int row=MenuRow(id),col=(StreetIndex.Position(id)-1)%columns;
         // Skip an unoccupied position, keeping the same column on wraparound.
         do{row=(row+direction+RowCount)%RowCount;}while(row*columns+col>=Worlds);
-        return row*columns+col+1;
+        return StreetIndex.At(row*columns+col+1);
+    }
+    void PickerInput(Vector2 p,float wheel,bool down,bool held,bool up,float dt){
+        if(down){
+            // Freeze the grid under the pointer until the click is resolved.
+            SetScroll(menuScroll);
+            mouseDown=PickZone(p);
+            if(mouseDown==scrollBar){
+                float offset=p.y-ThumbTop;
+                thumbGrab=offset>=0&&offset<=ThumbHeight?offset:ThumbHeight*.5f;
+            }
+        }
+        if(!down&&!held&&!up)mouseDown=-1;
+        if(mouseDown==scrollBar){
+            float travel=track.height-ThumbHeight;
+            if(travel>0)SetScroll(ScrollLimit*(p.y-track.y-thumbGrab)/travel);
+            if(up)mouseDown=-1;
+            return;
+        }
+        if(mouseDown==airBar||mouseDown==footBar){
+            Slide(mouseDown,p.x);
+            if(up){sound.Save();mouseDown=-1;}
+            return;
+        }
+        if(up){
+            int hit=mouseDown;mouseDown=-1;
+            if(hit>0&&PickZone(p)==hit)Press(hit);
+            return;
+        }
+        if(mouseDown!=-1)return;
+        scrollGoal=Mathf.Clamp(scrollGoal-wheel*RowPitch,0,ScrollLimit);
+        menuScroll=Mathf.Lerp(menuScroll,scrollGoal,1-Mathf.Exp(-25*dt));
+        if(Mathf.Abs(scrollGoal-menuScroll)<.25f)menuScroll=scrollGoal;
     }
     void SettingsKeys(){
         if(lensPage){LensKeys();return;}
-        if(Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.A))selected=(selected+Worlds-2)%Worlds+1;
-        if(Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.D)||(Input.GetKeyDown(KeyCode.Tab)&&!TabTravelLocked))selected=selected%Worlds+1;
-        if(Input.GetKeyDown(KeyCode.UpArrow)||Input.GetKeyDown(KeyCode.DownArrow)){
-            int dir=Input.GetKeyDown(KeyCode.UpArrow)?-1:1;
-            selected=VerticalCard(selected,dir);
-        }
-        int shortcut=Shortcut();if(shortcut!=0)selected=shortcut;
+        int next=Shortcut();
+        if(Input.GetKeyDown(KeyCode.LeftArrow)||Input.GetKeyDown(KeyCode.A))next=StreetIndex.Step(selected,-1);
+        if(Input.GetKeyDown(KeyCode.RightArrow)||Input.GetKeyDown(KeyCode.D)||(Input.GetKeyDown(KeyCode.Tab)&&!TabTravelLocked))next=StreetIndex.Step(selected);
+        if(Input.GetKeyDown(KeyCode.UpArrow)||Input.GetKeyDown(KeyCode.W))next=VerticalCard(selected,-1);
+        if(Input.GetKeyDown(KeyCode.DownArrow)||Input.GetKeyDown(KeyCode.S))next=VerticalCard(selected,1);
+        if(Input.GetKeyDown(KeyCode.PageUp))next=StreetIndex.At(Mathf.Max(1,StreetIndex.Position(selected)-visibleRows*columns));
+        if(Input.GetKeyDown(KeyCode.PageDown))next=StreetIndex.At(Mathf.Min(Worlds,StreetIndex.Position(selected)+visibleRows*columns));
+        if(Input.GetKeyDown(KeyCode.Home))next=1;
+        if(Input.GetKeyDown(KeyCode.End))next=StreetIndex.At(Worlds);
+        if(next>0){mouseDown=-1;Press(next);}
         if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)){Press(goButton);return;}
-        if(Input.GetMouseButtonDown(0))mouseDown=PickZone(Pointer);
-        if(mouseDown==airBar||mouseDown==footBar){
-            Slide(mouseDown,Pointer.x);
-            if(Input.GetMouseButtonUp(0)){sound.Save();mouseDown=-1;}
-            return;
-        }
-        if(Input.GetMouseButtonUp(0)){
-            int release=PickZone(Pointer);
-            if(release==mouseDown)Press(release);
-            mouseDown=-1;
-        }
+        PickerInput(Pointer,Input.mouseScrollDelta.y,Input.GetMouseButtonDown(0),
+            Input.GetMouseButton(0),Input.GetMouseButtonUp(0),Time.unscaledDeltaTime);
     }
 
     void LoadType(){
@@ -251,34 +306,69 @@ public partial class Walk
         GL.Vertex(a-v);GL.Vertex(b-v);GL.Vertex(b+v);GL.Vertex(a+v);
         GL.End();
     }
-    void Key(float x,float w,string key,string action){
-        Glass(new Rect(x,Footer+10,w,26),6,Tint(ivory,.12f));
-        Label(new Rect(x,Footer+9,w,26),key,14,ivory,TextAnchor.MiddleCenter);
-        Label(new Rect(x+w+8,Footer+7,97,32),action,15,ashText);
+    void Key(float x,float w,string key,string action,float offset=0){
+        float y=Footer+offset;
+        Glass(new Rect(x,y+10,w,lensPage?26:29),6,Tint(ivory,.13f));
+        Label(new Rect(x,y+9,w,lensPage?26:29),key,lensPage?14:16,ivory,TextAnchor.MiddleCenter);
+        Label(new Rect(x+w+9,y+8,97,32),action,lensPage?15:17,ashText);
     }
-    static string KeyName(int id)=>id==StreetIndex.Bharata?"Ctrl + '":id==StreetIndex.Expressionism?"Ctrl + ;":id==StreetIndex.Shambhala?"Ctrl + /":id==StreetIndex.Sunshower?"Ctrl + \\":id==StreetIndex.Sunrise?"Ctrl + ]":id==StreetIndex.Futuro?"Ctrl + [":id>12?"Ctrl + "+KeyName(id-12):id==12?"=":id==11?"−":(id%10).ToString();
+    static string KeyName(int id)=>id switch{
+        11=>"−",12=>"=",
+        StreetIndex.Haifeng=>"Ctrl + −",StreetIndex.Moor=>"Ctrl + =",
+        StreetIndex.Futuro=>"Ctrl + [",StreetIndex.Sunrise=>"Ctrl + ]",
+        StreetIndex.Sunshower=>"Ctrl + \\",StreetIndex.Shambhala=>"Ctrl + /",
+        StreetIndex.Expressionism=>"Ctrl + ;",StreetIndex.Gorge=>"Ctrl + '",
+        StreetIndex.Arles=>"Ctrl + ,",
+        StreetIndex.Matera=>"Ctrl + .",
+        _=>string.Empty
+    };
     void Card(int id,bool hovered){
         Rect r=Zone(id);
+        if(r.yMax+5<cardWindow.yMin||r.yMin-5>cardWindow.yMax)return;
         bool focus=selected==id,current=id==World;
         if(focus||hovered){
-            float gap=focus?3.7f:2;
-            Glass(new Rect(r.x-gap,r.y-gap,r.width+gap*2,r.height+gap*2),12+gap,
-                focus?amber:Tint(ivory,.76f),1,focus?2.25f:1.1f);
+            float gap=focus?4.5f:3;
+            Glass(new Rect(r.x-gap,r.y-gap,r.width+gap*2,r.height+gap*2),14+gap,
+                focus?amber:Tint(ivory,.76f),1,focus?2.75f:1.5f);
         }
-        Glass(r,12,Color.white,2,1,views[id-1],new Vector4(0,.5f-CardHeight/243f,1,CardHeight/121.5f),focus?1:0,hovered?1:0);
-        Label(new Rect(r.x+12,r.yMax-33,r.width-24,32),EarthCode(id),16,focus?amber:ivory,TextAnchor.MiddleLeft,true);
+        float span=r.height*16/(r.width*9);
+        Glass(r,14,Color.white,2,1,views[id-1],new Vector4(0,(1-span)*.5f,1,span),focus?1:0,hovered?1:0);
+        Label(new Rect(r.x+15,r.yMax-33,r.width-30,32),id==StreetIndex.Spore?"孢子之城   ·   "+EarthCode(id):EarthCode(id),19,focus?amber:ivory,TextAnchor.MiddleLeft,true);
         if(current){
-            var here=new Rect(r.x+9,r.y+8,59,23);
-            Glass(here,7,new Color(.035f,.058f,.087f,.83f));
-            Glass(new Rect(here.x+9,here.y+8.5f,6,6),3,amber);
-            Label(new Rect(here.x+20,here.y-1,38,23),"当前",13,ivory,TextAnchor.MiddleCenter);
+            var here=new Rect(r.x+12,r.y+11,71,28);
+            Glass(here,8,new Color(.035f,.058f,.087f,.85f));
+            Glass(new Rect(here.x+11,here.y+10,8,8),4,amber);
+            Label(new Rect(here.x+22,here.y-1,42,28),"当前",15,ivory,TextAnchor.MiddleCenter,true);
         }
-        if(focus||hovered){
-            float w=id>12?65:24;
-            var key=new Rect(r.xMax-w-9,r.y+8,w,23);
-            Glass(key,7,focus?amber:Tint(ink,.84f));
-            Label(new Rect(key.x,key.y-.7f,w,23),KeyName(id),13,focus?ink:ivory,TextAnchor.MiddleCenter,true);
+        string shortcut=KeyName(id);
+        if(shortcut.Length>0)
+            Label(new Rect(r.xMax-107,r.yMax-33,92,32),shortcut,15,focus?amber:ashText,TextAnchor.MiddleRight);
+        if(focus){
+            Glass(new Rect(r.xMax-40,r.y+11,28,28),14,amber);
+            Line(r.xMax-33,r.y+25,6.6f,45,2.6f,ink);
+            Line(r.xMax-29.5f,r.y+29.6f,13.5f,-45,2.6f,ink);
         }
+    }
+    void DrawWorlds(int hot){
+        // Restrict the preview, border and glyph passes to the same physical
+        // pixels. Keep all input and drawing in the original panel space.
+        var clip=Pixels(cardWindow);
+        GL.PushMatrix();
+        try{
+            GL.Viewport(new Rect(clip.x,frameHeight-clip.yMax,clip.width,clip.height));
+            GL.LoadPixelMatrix(clip.xMin,clip.xMax,clip.yMax,clip.yMin);
+            for(int i=1;i<=Worlds;i++)Card(i,hot==i);
+        }finally{
+            GL.Viewport(new Rect(0,0,frameWidth,frameHeight));
+            GL.PopMatrix();
+        }
+        if(ScrollLimit<=0)return;
+        bool active=hot==scrollBar||mouseDown==scrollBar;
+        float x=track.center.x,w=active?13:10;
+        Glass(new Rect(x-4,track.y,8,track.height),4,Tint(ink,.48f));
+        Glass(new Rect(x-w*.5f,ThumbTop,w,ThumbHeight),w*.5f,active?amber:Tint(ivory,.79f));
+        for(int i=-1;i<=1;i++)
+            Fill(new Rect(x-3,ThumbTop+ThumbHeight*.5f+5*i-1,6,2),Tint(ink,.6f));
     }
     void Slide(int id,float x){
         Rect a=Zone(id);
@@ -289,12 +379,12 @@ public partial class Walk
         Rect r=Zone(id);
         bool active=hot==id||mouseDown==id;
         Color tone=sound.Muted?Tint(ashText,.64f):ivory;
-        float w=r.width-8,x=r.x+4,y=r.center.y,h=active?15:12;
-        Label(new Rect(r.x-44,r.y-1,44,r.height),title,15,tone);
-        Glass(new Rect(x,y-1.8f,w,3.6f),1.8f,Tint(ashText,.32f));
-        if(level>.01f)Glass(new Rect(x,y-1.8f,Mathf.Max(w*level,3.6f),3.6f),1.8f,sound.Muted?ashText:amber);
+        float w=r.width-8,x=r.x+4,y=r.center.y,h=active?18:14;
+        Label(new Rect(r.x-51,r.y-1,50,r.height),title,17,tone);
+        Glass(new Rect(x,y-2.25f,w,4.5f),2.25f,Tint(ashText,.32f));
+        if(level>.01f)Glass(new Rect(x,y-2.25f,Mathf.Max(w*level,4.5f),4.5f),2.25f,sound.Muted?ashText:amber);
         Glass(new Rect(x+w*level-h*.5f,y-h*.5f,h,h),h*.5f,active?amber:tone);
-        Label(new Rect(r.xMax+11,r.y-1,54,r.height),Mathf.RoundToInt(100*level)+"%",14,ashText);
+        Label(new Rect(r.xMax+12,r.y-1,54,r.height),Mathf.RoundToInt(100*level)+"%",16,ashText);
     }
     void Switches(int hot){
         VolumeBar(airBar,"环境",sound.Air,hot);
@@ -306,21 +396,21 @@ public partial class Walk
             float h=sound.Muted?3:levels[i]*.82f;
             Glass(new Rect(a.x+17+i*4.6f,a.center.y-h*.5f,2.42f,h),1.21f,sound.Muted?ashText:amber);
         }
-        Label(new Rect(a.x+45,a.y-1,81,44),sound.Muted?"已静音":"声音开启",15,ivory);
-        Fill(new Rect(1049,29,1,22),Tint(ivory,.26f));
+        Label(new Rect(a.x+48,a.y-1,90,a.height),sound.Muted?"已静音":"声音开启",17,ivory);
+        Fill(new Rect(1189,32,1,26),Tint(ivory,.26f));
         for(int i=0;i<4;i++){
             float x=b.x+21+(i%2)*17,y=b.center.y-7+(i/2)*13;
             Fill(new Rect(x-(i%2)*5,y,7,1.8f),ivory);
             Fill(new Rect(x,y-(i/2)*5,1.8f,7),ivory);
         }
-        Label(new Rect(b.x+51,b.y-1,71,44),Screen.fullScreen?"窗口化":"全屏",15,ivory);
+        Label(new Rect(b.x+51,b.y-1,71,b.height),Screen.fullScreen?"窗口化":"全屏",17,ivory);
     }
     public void DrawSettings(RenderTexture destination,int width,int heightPixels){
         if(!menuInk||previewVeil)return;
         bool dot=!settingsOpen&&Lens.dot&&Held!=Receiver&&!falling&&chapter!=Beat.Torn&&(proof||!eye.targetTexture);
-        if(!settingsOpen&&!dot)return;
+        if(!settingsOpen&&!dot&&maskHint==null)return;
         frameWidth=width;frameHeight=heightPixels;
-        if(settingsOpen)LoadType();
+        if(settingsOpen||maskHint!=null)LoadType();
         var old=RenderTexture.active;
         RenderTexture.active=destination;
         GL.PushMatrix();
@@ -328,6 +418,7 @@ public partial class Walk
             GL.LoadPixelMatrix(0,width,heightPixels,0);
             if(dot)CentreDot(540,286,1);
             if(settingsOpen)DrawPage();
+            else if(maskHint!=null)DrawMaskHint();
         }finally{
             GL.PopMatrix();RenderTexture.active=old;
         }
@@ -336,35 +427,44 @@ public partial class Walk
         var full=new Rect(0,0,frameWidth,frameHeight);
         Print(full,views[(World==Unlisted?returnTo:World)-1],Color.white,true);
         Print(full,Texture2D.whiteTexture,new Color(.018f,.029f,.058f,.412f));
-        Glass(new Rect(-24,-15,1248,PanelHeight+48),49,new Color(0,.015f,.032f,.54f),4,29);
-        var panel=new Rect(0,0,1200,PanelHeight);
+        if(inventoryOpen){DrawInventory();return;}
+        Glass(new Rect(-24,-15,PanelWidth+48,PanelHeight+48),49,new Color(0,.015f,.032f,.54f),4,29);
+        var panel=new Rect(0,0,PanelWidth,PanelHeight);
         Rect screen=Pixels(panel);
         float viewWidth=Mathf.Max(frameWidth,frameHeight*(16f/9)),viewHeight=viewWidth*9f/16;
         float u=screen.width/viewWidth,v=screen.height/viewHeight;
         Glass(panel,25,Color.white,3,1,backdrop,new Vector4(.5f-.5f*u,.5f-.5f*v,u,v));
         if(lensPage){DrawLens();return;}
-        int hot=proof?-1:PickZone(Pointer);
-        for(int i=0;i<3;i++)Line(33+9*i,51,24,-66,4,amber);
-        Label(new Rect(78,15,179,46),"世界穿越",26,ivory,TextAnchor.MiddleLeft,true);
-        Fill(new Rect(202,30,1,20),Tint(ashText,.44f));
-        Label(new Rect(221,17,188,44),MenuSubtitle,16,ashText);
+        int hot=proof||mouseDown==scrollBar?-1:PickZone(Pointer);
+        for(int i=0;i<3;i++)Line(36+10*i,58,29,-66,4.5f,amber);
+        Label(new Rect(86,18,141,50),"世界穿越",30,ivory,TextAnchor.MiddleLeft,true);
+        Fill(new Rect(230,32,1,26),Tint(ashText,.44f));
+        Label(new Rect(253,19,275,50),selected==World?MenuSubtitle:MenuSubtitle+"   →   "+EarthCode(selected),18,ivory);
         Switches(hot);
-        for(int i=1;i<=Worlds;i++)Card(i,hot==i);
-        Key(30,32,"F","抬手 / 放手");
-        Key(158,52,"Q / E","拨表");
-        Key(275,54,"Shift","加速");
-        if(!TabTravelLocked)Key(393,44,"Tab","按下红钮");
-        Key(TabTravelLocked?393:534,32,"R","回到起点");
+        DrawWorlds(hot);
+        Fill(new Rect(34,655,1292,1),Tint(ivory,.19f));
+        Key(34,35,"F","腕表",-HintOffset);
+        Key(139,57,"Q / E","拨表",-HintOffset);
+        Key(261,35,"B","物品栏",-HintOffset);
+        Key(383,55,"Shift","加速",-HintOffset);
+        Key(504,48,"Ctrl","蹲伏",-HintOffset);
+        if(!TabTravelLocked)Key(618,45,"Tab","穿越",-HintOffset);
+        Key(34,82,"E / 中键","拾取 / 组装",HintOffset);
+        Key(226,35,"R","退匣",HintOffset);
+        Key(324,35,"Q","抛出",HintOffset);
+        Key(422,35,"V","检视",HintOffset);
+        Key(520,35,"X","轻放",HintOffset);
+        Key(618,35,"G","坐下",HintOffset);
         LensEntry(hot==lensButton);
         var back=Zone(backButton);var go=Zone(goButton);
         if(hot==backButton)Glass(back,12,Tint(ivory,.12f));
-        Label(back,"返回   Esc",16,ivory,TextAnchor.MiddleCenter);
+        Label(back,"返回   Esc",18,ivory,TextAnchor.MiddleCenter);
         Glass(go,12,hot==goButton?new Color32(255,234,192,255):amber);
-        Label(new Rect(go.x+20,go.y-1,96,go.height),selected==World?"继续游戏":"穿越",18,ink,TextAnchor.MiddleLeft,true);
-        Label(new Rect(go.x+110,go.y-1,45,go.height),"Enter",13,Tint(ink,.81f),TextAnchor.MiddleCenter);
-        Line(go.x+167,go.center.y-5,7,90,1.4f,ink);
-        Line(go.x+167,go.center.y+2,10,180,1.4f,ink);
-        Line(go.x+157,go.center.y+2,5,43,1.4f,ink);
-        Line(go.x+157,go.center.y+2,5,-43,1.4f,ink);
+        Label(new Rect(go.x+23,go.y-1,96,go.height),selected==World?"继续游戏":"穿越",20,ink,TextAnchor.MiddleLeft,true);
+        Label(new Rect(go.x+122,go.y-1,49,go.height),"Enter",15,Tint(ink,.81f),TextAnchor.MiddleCenter);
+        Line(go.xMax-22,go.center.y-6,8,90,1.6f,ink);
+        Line(go.xMax-22,go.center.y+2,12,180,1.6f,ink);
+        Line(go.xMax-34,go.center.y+2,6,43,1.6f,ink);
+        Line(go.xMax-34,go.center.y+2,6,-43,1.6f,ink);
     }
 }

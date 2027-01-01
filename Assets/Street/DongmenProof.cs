@@ -108,7 +108,9 @@ public partial class Walk {
         View("Top",.18f,-7.43f,183,-9,59);
         Place(start,angle.y,angle.x);eye.fieldOfView=56;
         OpenSettings();yield return null;Snap(path,"Menu",1920);
-        ok&=PickZone(Zone(w).center)==w&&PickZone(Zone(w).center+Vector2.right*231)==StreetIndex.Moor;
+        ok&=PickZone(Zone(w).center)==w;
+        RevealCard(StreetIndex.Moor);
+        ok&=selected==w&&PickZone(Zone(StreetIndex.Moor).center)==StreetIndex.Moor;
         Press(StreetIndex.Portico);Press(goButton);
         ok&=!InHaifeng&&World==StreetIndex.Portico&&sharedStreet[0].sharedMaterial==porticoSkin;
         OpenSettings();Press(w);Press(goButton);

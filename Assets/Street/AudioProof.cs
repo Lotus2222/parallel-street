@@ -57,14 +57,20 @@ public partial class SummerSound {
         if(id==StreetIndex.Empire)ok&=Surface(id,Vector3.zero)==Floor.Stone&&Surface(id,new Vector3(2.51f,0,0))==Floor.Concrete;
         if(id==StreetIndex.Shaft)ok&=Surface(id,Vector3.zero)==Floor.Concrete&&Surface(id,Vector3.forward*43f)==Floor.Steel;
         if(id==StreetIndex.Orchard)ok&=Surface(id,new Vector3(0,0,30))==Floor.Boards;
-        if(id==StreetIndex.Forest)ok&=Surface(id,new Vector3(0,0,11))==Floor.Gravel&&Surface(id,new Vector3(1,0,11))==Floor.Loam;
+        if(id==StreetIndex.Bastion)ok&=Surface(id,new Vector3(0,0,11))==Floor.Asphalt&&Surface(id,new Vector3(2,0,11))==Floor.Gravel&&atmos[id-1].name=="A41";
         if(id==StreetIndex.Moor)ok&=Surface(id,Vector3.zero)==Floor.Stone&&Surface(id,Vector3.forward*50)==Floor.Wet&&Surface(id,Vector3.right*7)==Floor.Loam;
         if(id==StreetIndex.Sunshower)ok&=Surface(id,Vector3.zero)==Floor.Wet&&runoff.clip.name=="SunRunoff"&&furin.clip.name=="SunFurin"&&runoff.volume>0&&atmos[id-1].length>48;
         if(id==StreetIndex.Shambhala)ok&=Surface(id,Vector3.zero)==Floor.Stone&&ridgeBell.clip.name=="RidgeBell";
         if(id==StreetIndex.Expressionism)ok&=Surface(id,Vector3.zero)==Floor.Stone&&StreetIndex.Recording(id)==37;
-        if(id==StreetIndex.Bharata)ok&=Surface(id,Vector3.zero)==Floor.Stone&&StreetIndex.Recording(id)==38;
+        if(id==StreetIndex.Gorge)ok&=Surface(id,Vector3.zero)==Floor.Concrete&&Surface(id,new Vector3(0,0,50))==Floor.Wet&&StreetIndex.Recording(id)==43;
+        if(id==StreetIndex.Arles)ok&=Surface(id,Vector3.zero)==Floor.Stone&&StreetIndex.Recording(id)==39;
+        if(id==StreetIndex.Matera)ok&=Surface(id,Vector3.zero)==Floor.Stone&&StreetIndex.Recording(id)==40;
         if(id==count)ok&=Surface(id,Vector3.zero)==Floor.Cork&&StreetIndex.Recording(id)==21;
-        if(id!=9&&id!=count&&id!=StreetIndex.Moor&&id!=StreetIndex.Futuro)ok&=Surface(id,new Vector3(-.63f,0,5))==Floor.Steel;
+        if(id==StreetIndex.Spore){
+            var oldLid=new Vector3(-.63f,0,5);
+            ok&=Surface(id,oldLid)==Floor.Stone&&!OnLid(id,oldLid)&&
+                Surface(id,Vector3.right*2.1f)==Floor.Loam&&StreetIndex.Recording(id)==44;
+        }else if(id!=9&&id!=count&&id!=StreetIndex.Moor&&id!=StreetIndex.Futuro)ok&=Surface(id,new Vector3(-.63f,0,5))==Floor.Steel;
         var clip=atmos[id-1];
         ok&=clip.name=="A"+StreetIndex.Recording(id).ToString("00");
         ok&=clip.channels==2&&clip.frequency==rate&&clip.samples>=40*rate;

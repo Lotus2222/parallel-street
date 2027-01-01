@@ -9,6 +9,25 @@ public partial class Walk {
     // Optional recorder for deterministic player captures. Normal gameplay
     // never allocates a mix buffer or reads audio samples.
     System.Action<AudioSource,float> sampleCue;
+    void MixProofCue(float[] mix,AudioSource a,float time){
+        const int hz=44100;
+        if(mix==null||!a.clip)return;
+        var clip=a.clip;
+        var samples=new float[clip.samples*clip.channels];
+        if(!clip.GetData(samples,0))return;
+        float pitch=clip.frequency*a.pitch/hz;
+        int at=RoundToInt(time*hz);
+        float gain=a.volume*Min(1,3.8f/Max(1,V.Distance(eye.transform.position,a.transform.position)));
+        float pan=Clamp(a.panStereo+.84f*a.spatialBlend*V.Dot(eye.transform.right,(a.transform.position-eye.transform.position).normalized),-1,1);
+        float left=Sqrt(1-pan),right=Sqrt(1+pan);
+        for(int j=at;j<mix.Length/2;j++){
+            int index=(int)((j-at)*pitch);
+            if(index>=clip.samples)break;
+            float sample=samples[index*clip.channels]*gain;
+            mix[j*2]+=sample*left;
+            mix[j*2+1]+=sample*right;
+        }
+    }
     IEnumerator StrikeProof(string path){
         PrepareHands();PrepareCargo();PrepareVeil();veilTest=true;
         int errors=0;
@@ -116,24 +135,7 @@ public partial class Walk {
         const int hz=44100;
         float[] mix=record?new float[2*hz*6]:null;
         int frame=0;
-        void Capture(AudioSource a,float delay){
-            if(!record||!a.clip)return;
-            var clip=a.clip;
-            var samples=new float[clip.samples*clip.channels];
-            if(!clip.GetData(samples,0))return;
-            float pitch=clip.frequency*a.pitch/hz;
-            int at=RoundToInt((frame*dt+delay)*hz);
-            float gain=a.volume*Min(1,3.8f/Max(1,V.Distance(eye.transform.position,a.transform.position)));
-            float pan=Clamp(a.panStereo+.84f*a.spatialBlend*V.Dot(eye.transform.right,(a.transform.position-eye.transform.position).normalized),-1,1);
-            float left=Sqrt(1-pan),right=Sqrt(1+pan);
-            for(int j=at;j<mix.Length/2;j++){
-                int index=(int)((j-at)*pitch);
-                if(index>=clip.samples)break;
-                float sample=samples[index*clip.channels]*gain;
-                mix[j*2]+=sample*left;
-                mix[j*2+1]+=sample*right;
-            }
-        }
+        void Capture(AudioSource a,float delay)=>MixProofCue(mix,a,frame*dt+delay);
         sampleCue=Capture;
         int shots=0;
         for(;frame<360;frame++){
@@ -168,6 +170,15 @@ public partial class Walk {
         Check(pressPending,"pending before watch");
         ToggleWrist();Frames(23);ToggleWrist();Frames(42);
         Check(cargo.rounds==1&&!pressPending,"watch cancels early press");
+        int saved=Lens.gunVolume;
+        foreach(int volume in new[]{0,100,125,150}){
+            Lens.gunVolume=volume;
+            float loudest=0;
+            sampleCue=(a,delay)=>loudest=Max(loudest,a.volume);
+            ReportShot();
+            Check(Abs(loudest-.91f*.65f*volume*.01f)<.001f,$"gain {volume}% peak control {loudest:F3}");
+        }
+        Lens.gunVolume=saved;sampleCue=null;
         foreach(int fps in new[]{30,60,120}){
             Enter(4);
             cargo.rounds=3;
@@ -180,6 +191,21 @@ public partial class Walk {
             }
             Check(cargo.rounds==1&&!pressPending,"paired presses, no automatic fire at "+fps+" fps");
         }
+        // Check a loose magazine in addition to the assembled frame.
+        cargo=NewCargo();SetParcel(Magazine,Where.Hand);RefreshCargo();
+        Place(start,0,3);Frames(38);
+        passageProof=true;
+        int source=World;
+        WristKeys(clock,0,true);Frames(10);
+        Check(Held==Magazine&&wrist.ShowsItem,"magazine kept during approach");
+        Frames(7);Snap(path,"LeaveClip",1152);
+        Check(World!=source&&departingView?.parcel!=null&&Held<0&&cargo.parts[Magazine].world==source,"loose magazine lingers in source");
+        WristKeys(clock,0,true);Frames(18);Frames(70);
+        Check(departingView==null&&carry==null&&Held<0&&cargo.rounds==Capacity,"rapid tap releases visual without duplicating item");
+        Enter(4);Frames(24);ToggleWrist();Frames(28);
+        WristKeys(clock,0,true);Frames(19);Snap(path,"LeaveWatch",1152);
+        Check(Held<0&&departingView?.parcel!=null&&cargo.parts[0].world==4,"cross with raised watch");
+        Frames(67);passageProof=false;
         Debug.Log("STRIKE CHECK errors="+errors);
         Application.Quit(errors==0?0:1);
     }

@@ -1,5 +1,8 @@
 // Finish in part-local coordinates. Graining runs with the slide,
  // independent of the rain screen, view direction and recoil.
+// The two UV tiles share all three views: the street, the pack and the hands.
+// Procedural moving details retain their local centimetres and vertex colours.
+sampler2D _FieldPistol, _FieldMagazine;
 float steelNoise(float2 p){
  float2 i=floor(p),s=frac(p);
  s=s*s*(3-2*s);
@@ -19,6 +22,39 @@ float3 stockFinish(float3 color,float3 local,float metal){
  }
  float shade=steelNoise(xy*float2(1.0,2.5));
  return color*(.883+.123*grain+.089*shade);
+}
+// Project the travel suit's original E1-0427 mark onto both curved flanks.
+float issueStamp(float3 local) {
+ float2 q=float2(-sign(local.x)*(local.z+8.94),local.y-.62);
+ float aa=clamp(.55*length(fwidth(q)),.009,.061);
+ float ink=0;
+ if(abs(local.x)>1.23 && abs(q.x)<1.55 && abs(q.y)<.34) {
+  int digit=(int)floor(q.x/.435+3.5);
+  int glyph=digit==0?121:digit==1?6:digit==2?64:digit==3?63:digit==4?102:digit==5?91:7;
+  float x=q.x-(digit-3)*.435;
+  int vertical=x<0?(q.y>0?32:16):(q.y>0?2:4);
+  int horizontal=abs(q.y)<.114?64:(q.y>0?1:8);
+  float2 side=abs(float2(abs(x)-.112,abs(q.y)-.114)) - float2(.030,.112);
+  float2 bar=abs(float2(x,abs(q.y)<.114?q.y:abs(q.y)-.228))-float2(.119,.03);
+  float d=min((glyph & horizontal)?max(bar.x,bar.y):1.,(glyph & vertical)?max(side.x,side.y):1.);
+  ink=1.-smoothstep(-aa,aa,d);
+ }
+ return ink;
+}
+float3 fieldFinish(float3 tint, float2 uv, float3 local, float metal) {
+ float3 base=tint;
+ if(uv.x<7.5) {
+  base=stockFinish(tint,local,metal);
+ } else {
+  if(uv.x<9.5) {
+   base=tex2D(_FieldPistol,uv-float2(8,0)).rgb;
+   base*=1.-.8*issueStamp(local);
+  } else {
+   base=tex2D(_FieldMagazine,uv-float2(10,0)).rgb;
+  }
+  base*=.961+.078*steelNoise(float2(local.z+local.x*.21,local.y)*float2(3,54));
+ }
+ return base;
 }
 float3 burnish(float3 col,float3 base,float3 l,float3 w,float3 refl,float3 sky,float3 light,float3 around,float m,float wet){
  float bluing=step(.46,m)*saturate(1.6-(base.r-base.b)*7.);

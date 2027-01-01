@@ -9,7 +9,7 @@ public static partial class BuildLane
     {
         const float court=-8.8f;
         const int bottle=0x255448,terracotta=0xb95c37,porcelain=0xfff2cc,pond=0x446b77;
-        static readonly string[] district={"Summer break","The deep end","Service spine","Orchards","After rain","Rue des Heures","Lift Seven","Les deux heures","The millstream","The last wheel","Dongmentou","The fell parish","Tidelands","Impression Sunrise","Sunshower","Shambhala","German Expressionism","Bharata"};
+        static readonly string[] district={"Night on the Plain","Pomegranate","Service spine","Orchards","Salvage City","Rue des Heures","Lift Seven","Les deux heures","The millstream","The last wheel","Dongmentou","The fell parish","Tidelands","Impression Sunrise","Sunshower","Shambhala","German Expressionism","Three Gorges","Arles","Matera"};
         static readonly int[] render={0xcdb389,0xffdcd2,0,0xadb0a7,0,0,0xffedc8,0x887050};
         static readonly int[] trim={0x37635c,0x6bbacb,0,0x39464d,0,0,0x3e7363,0x52321e};
         static readonly int[] soil={0x9a9769,0x73bbcf,0,0x6c767a,0,0,0x83a546,0x526236};
@@ -22,8 +22,13 @@ public static partial class BuildLane
                 string letter=index<14?((char)('M'+index)).ToString():"A"+(char)('A'+index-14);
                 var root=worlds[index]=new GameObject(letter+"   "+label);
                 Folder(label,root.transform);
+                if(i==0){Plain.Build();root.SetActive(false);continue;}
+                if(i==7){Bastion.Build();root.SetActive(false);continue;}
+                if(i==1){Nar.Build();root.SetActive(false);continue;}
                 if(i==18){Shambhala.Build();root.SetActive(false);continue;}
-                if(i==20){Bharata.Build();root.SetActive(false);continue;}
+                if(i==20){Gorge.Build();root.SetActive(false);continue;}
+                if(i==21){Arles.Build();root.SetActive(false);continue;}
+                if(i==22){Matera.Build();root.SetActive(false);continue;}
                 if(i==19){Expressionism.Build();root.SetActive(false);continue;}
                 if(i==17){Sunshower.Build(root);root.SetActive(false);continue;}
                 if(i==16){Sunrise.Build(root);root.SetActive(false);continue;}
@@ -43,8 +48,6 @@ public static partial class BuildLane
                     Lot(label+" home "+s+" "+j,s,z,x);
                     int a=(s<0?5:0)+j+1;
                     switch(i){
-                        case 0: Memory(a);break;
-                        case 1: Sleep(a);break;
                         case 3: FrameHouse(a);break;
                         case 6: CoOp(a);break;
                         case 7: Burrow(a);break;
@@ -111,7 +114,8 @@ public static partial class BuildLane
             if(i==1||i==7){
                 float r=.364f;
                 CirclePane(x,1.72f,.287f,r,i==1?0xafdded:honey,i==7?glow:pane);
-                Loop(At(x,1.72f,.341f),V.right*r,V.up*r,.059f,i==7?antique:porcelain);
+                if(i==1)BathRing(At(x,1.72f,.341f),r,.059f,porcelain);
+                else Loop(At(x,1.72f,.341f),V.right*r,V.up*r,.059f,antique);
                 if(i==7)for(int k=-1;k<=1;k++)B(x+.182f*k,1.72f,.372f,.022f,.714f,.028f,lead,rail);
             }else if(i==3){
                 B(x,1.855f,.29f,.74f,.39f,.087f,lead,rail);
@@ -121,9 +125,10 @@ public static partial class BuildLane
             Joinery(i,a,x,edge,color);
             B(x,0,.295f,1.992f,.205f,.771f,0x93816e,stone);
             if(a==1){
-                float u=x-1.315f,y=1.85f,z=.697f;
-                Orbital.Panel(u,y,z,.46f,.36f,.09f,.062f,edge,rail);
-                B(u,y,.335f,.084f,.214f,.669f,edge,rail);
+                // The door and capsule window in the baths leave a 515 mm pier.
+                float u=x-(i==1?1.143f:1.315f),y=1.85f,z=i==1?.403f:.697f;
+                Orbital.Panel(u,y,z,i==1?.391f:.46f,.36f,.09f,.062f,edge,rail);
+                B(u,y,i==1?.188f:.335f,.084f,.214f,i==1?.38f:.669f,edge,rail);
                 Number14(u,y,z+.062f,.196f,porcelain,glow);
             }
         }
@@ -161,7 +166,15 @@ public static partial class BuildLane
                     B(x,grade+.591f,52,.069f,.923f,.074f,c,rail);
                     if(i==0)for(int l=1;l<8;l++)B(x+l*.2075f,grade+.56f,52,.022f,.81f,.027f,j==1?0x855535:c,rail);
                     if(i==3||i==6)for(int l=1;l<=3;l++)B(x+.83f,grade+.184f+l*.197f,52,1.66f,.027f,.036f,c,rail);
-                    if(i==1){Loop(p+At(.83f,.4f,0),V.right*.348f,V.up*.348f,.063f,j%3==0?0xff835b:porcelain);B(x+.83f,grade+.56f,52,1.66f,.038f,.049f,c,rail);}
+                    if(i==1){
+                        // Two short sockets stop at the float, leaving its centre open.
+                        V centre=p+At(.83f,.461f,0);
+                        BathRing(centre,.264f,.056f,j%3==0?0xff7057:0xffce98,true);
+                        for(int s=-1;s<=1;s+=2){
+                            B(centre.x+s*.57f,centre.y,52,.52f,.038f,.049f,c,rail);
+                            B(centre.x+s*.334f,centre.y,52,.063f,.078f,.081f,0x59748f,rail);
+                        }
+                    }
                 }
             }
             for(int t=-4;t<=4;t++){

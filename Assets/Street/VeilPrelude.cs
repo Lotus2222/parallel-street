@@ -13,8 +13,18 @@ public partial class Walk {
     void ResetPrelude(){
         preludeSource=default;omen=preludeFeet=0;firstSound=secondSound=footAt=0;
     }
-    void Prelude(float dt){
-        if(quiet<60||Refuge(World))return;
+    // Enter the existing minute of warnings at the instant of the murder.
+    // A later capture still uses the normal quiet recovery and random cues.
+    void BeginMerchantPrelude(){
+        ResetPrelude();
+        quiet=firstSound=60;
+        firstCry=false;
+        footAt=Dice(64,72);preludeFeet=hauntRandom.Next(2,4);
+        secondSound=Dice(100,111);
+        Prelude();
+    }
+    void Prelude(){
+        if(quiet<60)return;
         if(firstSound==0){
             firstSound=Dice(76,88);secondSound=Dice(100,111);
             firstCry=Dice(0,1)<.4f;

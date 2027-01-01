@@ -20,6 +20,8 @@ public partial class Walk : MonoBehaviour
             if(departingView!=null&&presentSlot>0)return presentSlot;
             if(undertow&&undertow.activeSelf)return Unlisted;for(int i=Worlds;i>1;i--)if(Street(i).activeSelf)return i;return 1;}
     }
+    [HideInInspector] public Material materaSkin;
+    public bool InMatera=>World==StreetIndex.Matera;
     public bool InZone=>World==StreetIndex.Zone;
     public const float MarshLevel=-8.12f;
     [HideInInspector] public MeshRenderer[] sharedStreet;
@@ -44,33 +46,22 @@ public partial class Walk : MonoBehaviour
                 case StreetIndex.Zone:return MarshLevel;
                 case StreetIndex.Empire:return CanalLevel;
                 case StreetIndex.Orchard:return -8.6325f;
-                case StreetIndex.Forest:return -8.537f;
                 case StreetIndex.Sunrise:return Tide;
                 default:return 0;
             }
         }
     }
-    static readonly KeyCode[] travelKeys={KeyCode.Alpha1,KeyCode.Alpha2,KeyCode.Alpha3,KeyCode.Alpha4,KeyCode.Alpha5,KeyCode.Alpha6,KeyCode.Alpha7,KeyCode.Alpha8,KeyCode.Alpha9,KeyCode.Alpha0,KeyCode.Minus,KeyCode.Equals};
+    // Leave 0–9 free, including Ctrl chords and input in the world menu.
+    static readonly KeyCode[] travelKeys={KeyCode.Minus,KeyCode.Equals,KeyCode.LeftBracket,KeyCode.RightBracket,
+        KeyCode.Backslash,KeyCode.Slash,KeyCode.Semicolon,KeyCode.Quote,KeyCode.Comma,KeyCode.Period};
     int TravelSlot(int key,bool more){
-        if(key>=travelKeys.Length){
-            int extra=key==travelKeys.Length?StreetIndex.Futuro:key==travelKeys.Length+1?StreetIndex.Sunrise:
-                key==travelKeys.Length+2?StreetIndex.Sunshower:key==travelKeys.Length+3?StreetIndex.Shambhala:
-                key==travelKeys.Length+4?StreetIndex.Expressionism:
-                key==travelKeys.Length+5?StreetIndex.Bharata:0;
-            return more&&extra<=Worlds?extra:0;
-        }
-        int slot=key+1+(more?travelKeys.Length:0);
+        if(key<10||key>=10+travelKeys.Length||(!more&&key>=12))return 0;
+        int slot=key+1+(more?12:0);
         return slot<=Worlds?slot:0;
     }
     int Shortcut(){
-        bool more=Input.GetKey(KeyCode.LeftControl)||Input.GetKey(KeyCode.RightControl);
-        if(Input.GetKeyDown(KeyCode.Quote))return TravelSlot(travelKeys.Length+5,more);
-        if(Input.GetKeyDown(KeyCode.Semicolon))return TravelSlot(travelKeys.Length+4,more);
-        if(Input.GetKeyDown(KeyCode.Backslash))return TravelSlot(travelKeys.Length+2,more);
-        if(Input.GetKeyDown(KeyCode.Slash))return TravelSlot(travelKeys.Length+3,more);
-        if(Input.GetKeyDown(KeyCode.RightBracket))return TravelSlot(travelKeys.Length+1,more);
-        if(Input.GetKeyDown(KeyCode.LeftBracket))return TravelSlot(travelKeys.Length,more);
-        for(int j=0;j<travelKeys.Length;j++)if(Input.GetKeyDown(travelKeys[j]))return TravelSlot(j,more);
+        bool more=ControlHeld;
+        for(int j=0;j<travelKeys.Length;j++)if(Input.GetKeyDown(travelKeys[j]))return TravelSlot(j+10,more);
         return 0;
     }
     public const float CanalLevel=-9.04f;
@@ -90,7 +81,7 @@ public partial class Walk : MonoBehaviour
     readonly Collider[] overlaps=new Collider[32];
     public float speed=2.05f, lookSensitivity=1.68f;
     CharacterController body;
-    float yaw,pitch,step,pace,gravity,targetFov=56;
+    float yaw,pitch,step,pace,groundSpeed,gravity,targetFov=56;
     Vector3 velocity;
     bool proof,jumping;
     SummerSound sound;
@@ -108,16 +99,17 @@ public partial class Walk : MonoBehaviour
         world==7?new Vector3(.495f,-1,.725f):
         world==6?new Vector3(.318f,-.44f,-1):
         world==5?new Vector3(-.51f,-1,.56f):
-        world==4?new Vector3(.24f,-.94f,-.43f):world==3?new Vector3(-.6f,-.31f,-1):world==2?new Vector3(-.329f,-1,.681f):new Vector3(-.546f,-1,-.664f));
+        world==4?new Vector3(.24f,-.94f,-.43f):world==3?new Vector3(-.6f,-.31f,-1):world==StreetIndex.Spore?new Vector3(-.61f,-1,.34f):new Vector3(-.546f,-1,-.664f));
     void SetParcelLight(int world){
+        SetLooseLight(world);
         if(droppedMetal){
             droppedMetal.SetFloat("_Film",world==StreetIndex.Paris?1:0);
-            droppedMetal.SetFloat("_Wet",world==4||world==StreetIndex.Sunshower||world==StreetIndex.Moor?1:0);
+            droppedMetal.SetFloat("_Wet",world==4||world==StreetIndex.Gorge||world==StreetIndex.Sunshower||world==StreetIndex.Moor?1:0);
         }
     }
     void Atmosphere(int world){
         SetParcelLight(world);
-        Shader.SetGlobalFloat("_TerraceLight",world==2?1:0);
+        Shader.SetGlobalFloat("_TerraceLight",0);
         Shader.SetGlobalFloat("_LaneDusk",world==3?1:0);
         Shader.SetGlobalFloat("_Rainport",world==4?1:0);
         Shader.SetGlobalFloat("_Jacaranda",world==5?1:0);
@@ -127,11 +119,12 @@ public partial class Walk : MonoBehaviour
         Shader.SetGlobalFloat("_Rime",world==9?1:0);
         // Keep the original bicycle, drains and walking surface in register with the rail yard.
         if(sharedStreet!=null&&sharedStreet.Length>0&&zoneSkin&&usualSkin){
-            Material skin=world==StreetIndex.Bharata?bharataSkin:world==StreetIndex.Expressionism?woodcutSkin:world==StreetIndex.Shambhala?ridgeSkin:world==StreetIndex.Sunshower?showerSkin:world==StreetIndex.Sunrise?sunriseSkin:world==StreetIndex.Futuro?dinamoSkin:world==StreetIndex.Moor?moorSkin:world==StreetIndex.Haifeng?hfSkin:world==StreetIndex.Portico?porticoSkin:world==StreetIndex.Zone?zoneSkin:usualSkin;
+            Material skin=world==StreetIndex.Spore?sporeSkin:world==StreetIndex.Plain?plainSkin:world==StreetIndex.Bastion?bastionSkin:world==StreetIndex.Pomegranate?narSkin:world==StreetIndex.Matera?materaSkin:world==StreetIndex.Arles?arlesSkin:world==StreetIndex.Gorge?gorgeSkin:world==StreetIndex.Expressionism?woodcutSkin:world==StreetIndex.Shambhala?ridgeSkin:world==StreetIndex.Sunshower?showerSkin:world==StreetIndex.Sunrise?sunriseSkin:world==StreetIndex.Futuro?dinamoSkin:world==StreetIndex.Moor?moorSkin:world==StreetIndex.Haifeng?hfSkin:world==StreetIndex.Portico?porticoSkin:world==StreetIndex.Zone?zoneSkin:usualSkin;
             if(sharedStreet[0]&&sharedStreet[0].sharedMaterial!=skin)
                 foreach(var r in sharedStreet)if(r)r.sharedMaterial=skin;
         }
         SetDay(world);
+        LightSpore(world);
         StreetTextures(world);
         Shader.SetGlobalFloat("_Trio",world>=10&&world<=12?world-9:0);
         Shader.SetGlobalFloat("_Undertow",world==Unlisted?1:0);
@@ -152,16 +145,18 @@ public partial class Walk : MonoBehaviour
     void ShowWorld(int world){
         for(int i=1;i<=Worlds;i++)Street(i).SetActive(world==i||RetainStreet(i));
         if(undertow)undertow.SetActive(world==Unlisted);
-        if(hills)hills.SetActive(world>0&&world<=3);
-        if(hillWall)hillWall.enabled=world<13;
+        if(hills)hills.SetActive(world==1||world==3);
+        if(hillWall)hillWall.enabled=world<13&&world!=StreetIndex.Spore;
         Atmosphere(world);
     }
     void Switch(int world){
         if(!terrace||!afternoon||world==World||world>Worlds||(world<1&&(world!=Unlisted||!undertow)))return;
         LeaveStool();
-        DepartCargo();
+        var released=DepartCargo();
         BeginPassage(world);
+        if(departingView!=null&&released!=null)departingView.parcel=released;
         ShowWorld(world);
+        if(world==6)steamAway=0;
         if(departingView!=null)PrepareDestination(world);
         VeilTravel(world);
         if(sound)sound.Choose(world);
@@ -200,10 +195,13 @@ public partial class Walk : MonoBehaviour
         QualitySettings.shadowCascades=4;
         QualitySettings.shadowCascade4Split=new Vector3(.095f,.258f,.55f);
         body=GetComponent<CharacterController>();
+        standingHeight=body.height;standingCenter=body.center;
         eye.GetComponent<Contact>().player=this;
         sound=gameObject.AddComponent<SummerSound>();
         sound.Choose(World);
         yaw=angle.y; pitch=angle.x;
+        PrepareSoldier();
+        PrepareMerchants();
         if(proof){Application.runInBackground=true;StartCoroutine(Proof());}
         else {PrepareHands();PrepareCargo();Lock(true);}
     }
@@ -214,16 +212,21 @@ public partial class Walk : MonoBehaviour
         pressPending=false;
         carried=drive=Vector3.zero;
         LeaveStool();
-        body.enabled=false; transform.position=v; body.enabled=true;
+        body.enabled=false;ResetStance();transform.position=v;body.enabled=true;
         yaw=a;pitch=b;
+        ClearFootWater();
         eye.transform.localRotation=Quaternion.Euler(pitch,yaw,0);
         eye.transform.localPosition=Vector3.up*height;
-        step=pace=gravity=0;jumping=false;velocity=Vector3.zero;targetFov=Lens.fov;
+        step=pace=groundSpeed=gravity=0;jumping=false;velocity=Vector3.zero;targetFov=Lens.fov;
+        soldierRig?.Reset();SoldierPose(Vector3.zero,0);
     }
+    // Sample before the wrist changes state or the last queued Tab lands.
+    bool TossKey(bool q,bool watch,bool travel,int shortcut)=>
+        q&&!watch&&!travel&&shortcut==0&&!StowForWatch&&HasThrowable;
     void Update(){
         if(proof)return;
         if(!Application.isFocused||settingsOpen||chapter==Beat.Torn||Cursor.lockState!=CursorLockMode.Locked)pressPending=false;
-        if(!Application.isFocused)return;
+        if(!Application.isFocused){if(inventoryOpen)CancelItemDrag();return;}
         float veilDelta=Mathf.Min(Time.unscaledDeltaTime,.2f);
         if(chapter==Beat.Torn){
             if(Input.GetKeyDown(KeyCode.M))sound.ToggleMute();
@@ -236,6 +239,10 @@ public partial class Walk : MonoBehaviour
         }
         if(Input.GetKeyDown(KeyCode.M))sound.ToggleMute();
         if(Input.GetKeyDown(KeyCode.F11))ToggleScreen();
+        if(inventoryOpen){InventoryKeys();if(inventoryOpen)PaintPortrait(Time.unscaledTime);return;}
+        if(Input.GetKeyDown(KeyCode.B)&&!settingsOpen&&!falling&&menuInk&&cargo!=null){
+            OpenInventory();return;
+        }
         if(Input.GetKeyDown(KeyCode.F2)&&menuInk&&afternoon&&terrace&&dusk){
             if(lensPage)LeaveLens();
             else{
@@ -253,36 +260,52 @@ public partial class Walk : MonoBehaviour
             return;
         }
         if(settingsOpen){SettingsKeys();return;}
+        TickCoreStory(veilDelta);
+        BreatheSpores(veilDelta);
         if(Input.GetMouseButtonDown(0)&&Cursor.lockState!=CursorLockMode.Locked){Lock(true);return;}
         if(falling){TickFall(Mathf.Min(.0625f,Time.unscaledDeltaTime));return;}
-        if(Input.GetKeyDown(KeyCode.R)){ResetTravel();Place(start,angle.y,angle.x);BreakSight();}
         int shortcut=Shortcut();
+        bool use=Input.GetKeyDown(KeyCode.E),q=Input.GetKeyDown(KeyCode.Q);
+        bool watch=Input.GetKeyDown(KeyCode.F),travel=Input.GetKeyDown(KeyCode.Tab);
+        bool interact=use&&!wristRaised&&!watch&&!travel&&shortcut==0;
+        bool toss=TossKey(q,watch,travel,shortcut);
         if(shortcut!=0)DirectTravel(shortcut);
         else if(terrace){
-            if(Input.GetKeyDown(KeyCode.F))ToggleWrist();
-            int turn=(Input.GetKeyDown(KeyCode.E)?1:0)-(Input.GetKeyDown(KeyCode.Q)?1:0);
-            WristKeys(Time.unscaledTimeAsDouble,turn,Input.GetKeyDown(KeyCode.Tab));
+            if(watch)ToggleWrist();
+            int turn=(use?1:0)-(q?1:0);
+            WristKeys(Time.unscaledTimeAsDouble,turn,travel);
             if(falling)return;
         }
         if(Cursor.lockState!=CursorLockMode.Locked)return;
         float dt=Mathf.Min(Time.deltaTime,.055f);
         float look=LensSpeed;
         yaw+=Input.GetAxisRaw("Mouse X")*look;
-        pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*look,-83,81);
+        pitch=Mathf.Clamp(pitch-Input.GetAxisRaw("Mouse Y")*look,-83,87);
         bool run=Input.GetKey(KeyCode.LeftShift)||Input.GetKey(KeyCode.RightShift);
         Vector3 raw=new Vector3(Input.GetAxisRaw("Horizontal"),0,Input.GetAxisRaw("Vertical"));
-        StreetCorner(raw,run,Input.GetKeyDown(KeyCode.Space),Input.GetKeyDown(KeyCode.G),dt);
+        Vector3 feet=transform.position;
+        StreetCorner(raw,run,Input.GetKeyDown(KeyCode.Space),Input.GetKeyDown(KeyCode.G),dt,
+            ControlHeld&&(shortcut==0||LowStance));
         eye.transform.localRotation=Quaternion.Euler(pitch,yaw,0);
+        SoldierPose((transform.position-feet)/Mathf.Max(.001f,dt),dt);
         StreetLens(Input.mouseScrollDelta.y,Input.GetMouseButton(1),dt);
-        HandleCargoKeys(dt,Input.GetMouseButtonDown(2),Input.GetKeyDown(KeyCode.X),Input.GetMouseButtonDown(0),Input.GetMouseButton(1));
+        HandleCargoKeys(dt,interact||Input.GetMouseButtonDown(2),Input.GetKeyDown(KeyCode.X),
+            Input.GetMouseButtonDown(0),Input.GetMouseButton(1),toss,Input.GetKeyDown(KeyCode.R),Input.GetKeyDown(KeyCode.V));
         TickVeil(veilDelta);
     }
     const float AeroBackStop=-12.44f;
-    void Advance(Vector3 raw,bool run,bool jump,float dt){
+    void Advance(Vector3 raw,bool run,bool jump,float dt,bool crouch=false){
         if(settingsOpen||dt<=0)return;
-        Vector3 wish=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(raw,1)*(run?speed*1.88f:speed);
         bool grounded=body.isGrounded&&!jumping;
-        velocity=Vector3.MoveTowards(velocity,wish,dt*(grounded?13:4.6f));
+        StepStance(crouch,dt);
+        run&=!LowStance;
+        float rate=LowStance?SneakSpeed:run?1.88f:1;
+        Vector3 wish=Quaternion.Euler(0,yaw,0)*Vector3.ClampMagnitude(raw,1)*(speed*rate);
+        // Fast ground stops and counter-strafes, limited steering in the air.
+        // Keep the street's walk / sprint / sneak caps and footstep distances.
+        float acceleration=!grounded?4.6f:wish.sqrMagnitude<.001f?24:
+            Vector3.Dot(velocity,wish)<0?34:19;
+        velocity=Vector3.MoveTowards(velocity,wish,dt*acceleration);
         if(grounded&&jump){gravity=4.8f;jumping=true;grounded=false;}
         // Integrate the arc at the midpoint to keep the jump height stable
         // at different frame rates. Ground contact follows the downhill grade.
@@ -297,13 +320,14 @@ public partial class Walk : MonoBehaviour
         float travelled=Vector3.ProjectOnPlane(transform.position-old,Vector3.up).magnitude;
         if((flags&CollisionFlags.Below)!=0){
             if(jumping&&gravity<=0){jumping=false;sound.Land();}
-            else if(!jumping&&wish.sqrMagnitude>.0001f)sound.Track(travelled,run);
+            else if(!jumping&&wish.sqrMagnitude>.0001f)sound.Track(travelled,run,LowStance);
         }else travelled=0;
-        step+=travelled*(run?3.64f:4.21f);
-        pace=Mathf.Lerp(pace,Mathf.Clamp01(travelled/Mathf.Max(.0001f,dt*speed)),dt*8);
+        step+=travelled*(LowStance?5.62f:run?3.64f:4.21f);
+        groundSpeed=travelled/Mathf.Max(.0001f,dt*speed);
+        pace=Mathf.Lerp(pace,Mathf.Clamp01(groundSpeed),dt*8);
         // No extra head motion when walking through the long arcades.
         float bob=World==StreetIndex.Portico?0f:Mathf.Sin(2*step)*.010f*pace*(Lens.bob*.01f);
-        eye.transform.localPosition=Vector3.up*(height+bob);
+        eye.transform.localPosition=Vector3.up*(height-stanceDrop+bob*(LowStance?.42f:1));
         if(undertow&&undertow.activeSelf)WalkLoop(wish.z,dt);
     }
     IEnumerator Proof(){
@@ -312,6 +336,16 @@ public partial class Walk : MonoBehaviour
         string path=args[Array.IndexOf(args,"-streetProof")+1];
         Directory.CreateDirectory(path);
         Debug.Log("Alley graphics: "+SystemInfo.graphicsDeviceName+" | "+SystemInfo.graphicsDeviceType);
+        if(Array.IndexOf(args,"-streetStory")>=0){yield return CoreStoryProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetMerchants")>=0){yield return MerchantProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetSoldier")>=0){yield return SoldierProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetSpore")>=0){yield return SporeProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetInventory")>=0){yield return InventoryProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetMask")>=0){yield return MaskProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetStance")>=0){yield return StanceProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetGunKeys")>=0){yield return GunKeysProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetPunch")>=0){yield return PunchProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetRain")>=0){yield return WristRainProof(path);yield break;}
         if(Array.IndexOf(args,"-streetStrike")>=0){yield return StrikeProof(path);yield break;}
         if(Array.IndexOf(args,"-streetSidearm")>=0){yield return SidearmProof(path);yield break;}
         if(Array.IndexOf(args,"-streetWave")>=0){yield return WaveProof(path);yield break;}
@@ -321,8 +355,13 @@ public partial class Walk : MonoBehaviour
         if(Array.IndexOf(args,"-streetAtelier")>=0){AtelierViews(path,1600);Application.Quit();yield break;}
         if(Array.IndexOf(args,"-streetGrid")>=0){yield return GridProof(path);yield break;}
         if(Array.IndexOf(args,"-streetLens")>=0){yield return LensProof(path,args);yield break;}
-        if(Array.IndexOf(args,"-streetBharata")>=0){yield return BharataProof(path);yield break;}
-        if(Array.IndexOf(args,"-streetBharataFilm")>=0){yield return BharataFilm(path);yield break;}
+        if(Array.IndexOf(args,"-streetPlain")>=0){yield return PlainProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetBastion")>=0){yield return FortProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetPomegranate")>=0){yield return NarProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetMatera")>=0){yield return MateraProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetGorge")>=0){yield return GorgeProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetArles")>=0){yield return ArlesProof(path);yield break;}
+        if(Array.IndexOf(args,"-streetArlesFilm")>=0){yield return ArlesFilm(path);yield break;}
         if(Array.IndexOf(args,"-streetExpressionism")>=0){yield return ExpressionismProof(path);yield break;}
         if(Array.IndexOf(args,"-streetExpressionismFilm")>=0){yield return ExpressionismFilm(path);yield break;}
         if(Array.IndexOf(args,"-streetSunshower")>=0){yield return SunshowerProof(path);yield break;}
@@ -385,7 +424,7 @@ public partial class Walk : MonoBehaviour
         if(terrace){
             Switch(1);Snap(path,"Afternoon",1600);
             transfer=afternoon.activeSelf&&!terrace.activeSelf;
-            Switch(2);Snap(path,"Terrace",1600);
+            Switch(StreetIndex.Spore);Snap(path,"Spore",1600);
             transfer&=terrace.activeSelf&&!afternoon.activeSelf&&transform.position==start;
             if(dusk){Switch(3);transfer&=dusk.activeSelf&&!terrace.activeSelf&&transform.position==start;}
             if(rain){Snap(path,"Dusk",1280);Switch(4);transfer&=Raining&&!dusk.activeSelf&&!hills.activeSelf&&transform.position==start;}
@@ -590,6 +629,21 @@ public partial class Walk : MonoBehaviour
                     +16.6f*Drift(9,11.82f)-15.2f*Drift(12.02f,16.52f)+17.6f*Drift(17.33f,21.78f);
             }else if(World==Unlisted){
                 HiddenJourney(t,k,ref x,ref z,ref look,ref tilt);
+            }else if(World==StreetIndex.Plain){
+                float Drift(float a,float b)=>Mathf.SmoothStep(0,1,Mathf.InverseLerp(a,b,t));
+                float home=Drift(.34f,2.4f)-Drift(2.55f,4.32f);
+                float shops=Drift(3.32f,5.16f)-Drift(5.45f,7.1f);
+                float school=Drift(7.46f,9.21f)-Drift(9.8f,11.72f);
+                float open=Drift(12.6f,16.6f);
+                z+=3.98f*Mathf.SmoothStep(0,1,k);
+                look=-31*(1-Drift(0,1.48f))+53*home-43*shops-41*school
+                     -12*open+32*Drift(16.54f,18.77f)-19*Drift(19.05f,21.49f);
+                tilt=-6+2*home+2*shops-6*school-6*(Drift(11.7f,13.93f)-Drift(14.27f,16.4f));
+                eye.fieldOfView=64+3*home-14*open-9*Drift(18.73f,21.56f);
+            }else if(World==StreetIndex.Bastion){
+                FortJourney(t,k,ref x,ref z,ref look,ref tilt);
+            }else if(World==StreetIndex.Pomegranate){
+                NarJourney(t,k,ref x,ref z,ref look,ref tilt);
             }else if(World==StreetIndex.Shambhala){
                 RidgeJourney(t,k,ref x,ref z,ref look,ref tilt);
             }else if(World==StreetIndex.Sunshower){

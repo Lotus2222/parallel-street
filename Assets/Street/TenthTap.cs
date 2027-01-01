@@ -20,7 +20,7 @@ public partial class Walk
     bool TabTravelLocked=>falling||World==Unlisted;
     void TapTab(double now,int requested=0){
         if(settingsOpen||!terrace||falling)return;
-        int next=requested>=1&&requested<=Worlds?requested:World%Worlds+1;
+        int next=requested>=1&&requested<=Worlds?requested:StreetIndex.Step(World);
         if(!undertow){Switch(next);return;}
         if(now-lastTap>tapInterval||now<lastTap)taps=0;
         lastTap=now;
@@ -52,7 +52,7 @@ public partial class Walk
         // Keep the player's horizontal coordinates, even when the tenth tap
         // was in midair. The camera drop ends on the shared collision slope.
         p.y=-.072f*p.z+.03f;
-        body.enabled=false;transform.position=p;body.enabled=true;
+        body.enabled=false;ResetStance();transform.position=p;body.enabled=true;
         body.Move(Vector3.down*.11f);
         velocity=Vector3.zero;gravity=step=pace=0;jumping=false;
     }

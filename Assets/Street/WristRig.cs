@@ -32,7 +32,7 @@ internal sealed partial class WristRig : IDisposable {
     readonly Texture2D fabric,screen;
     const CameraEvent stage=CameraEvent.AfterImageEffects;
     bool active;
-    float dial,goal,rate,walk,run,phase,clock,read,selectWeight,pressWeight;
+    float dial,goal,rate,walk,run,clock,read,selectWeight,pressWeight;
     int direction;
     double retrace=-999,swipe=-999,scroll=-999,readEnd=-999,flash=-999,shorted=-999;
     static Vector3 XYZ(BinaryReader r)=>new Vector3(r.ReadSingle(),r.ReadSingle(),r.ReadSingle());
@@ -49,19 +49,31 @@ internal sealed partial class WristRig : IDisposable {
             for(int i=0;i<n;i++){
                 nodes[i]=new Joint{parent=r.ReadInt32(),scale=XYZ(r),bind=Matrix4x4.Translate(-XYZ(r))};
             }
-            int nv=r.ReadInt32(),ni=r.ReadInt32();
-            mesh=new Mesh{name="Receiver · articulated gloves"};
+            // Keep the live receiver, world labels and motion clips in WR03.
+            // The hand skin is a separate rebind to that same joint palette.
+            int oldVertices=r.ReadInt32(),oldIndices=r.ReadInt32();
+            r.BaseStream.Seek(oldVertices*40L+oldIndices*4L,SeekOrigin.Current);
+            var skinData=Resources.Load<TextAsset>("FieldHands");
+            if(!skinData)throw new InvalidDataException("Missing FieldHands");
+            using var geometry=new BinaryReader(new MemoryStream(skinData.bytes,false));
+            int nv=geometry.ReadInt32(),ni=geometry.ReadInt32();
+            if(geometry.BaseStream.Length!=8L+nv*40L+ni*4L)
+                throw new InvalidDataException("Invalid FieldHands vertex stream");
+            mesh=new Mesh{name="Receiver · Meshy articulated gloves"};
             mesh.SetVertexBufferParams(nv,
                 new VertexAttributeDescriptor(VertexAttribute.Position,VertexAttributeFormat.Float32,3),
                 new VertexAttributeDescriptor(VertexAttribute.Normal,VertexAttributeFormat.Float32,3),
                 new VertexAttributeDescriptor(VertexAttribute.Color,VertexAttributeFormat.UNorm8,4),
                 new VertexAttributeDescriptor(VertexAttribute.TexCoord0,VertexAttributeFormat.Float32,2),
                 new VertexAttributeDescriptor(VertexAttribute.TexCoord1,VertexAttributeFormat.UNorm8,4));
-            mesh.SetVertexBufferData(r.ReadBytes(nv*40),0,0,nv*40,0,MeshUpdateFlags.DontRecalculateBounds);
+            mesh.SetVertexBufferData(geometry.ReadBytes(nv*40),0,0,nv*40,0,MeshUpdateFlags.DontRecalculateBounds);
             mesh.SetIndexBufferParams(ni,IndexFormat.UInt32);
-            mesh.SetIndexBufferData(r.ReadBytes(ni*4),0,0,ni*4,MeshUpdateFlags.DontRecalculateBounds);
+            mesh.SetIndexBufferData(geometry.ReadBytes(ni*4),0,0,ni*4,MeshUpdateFlags.DontRecalculateBounds);
+            Resources.UnloadAsset(skinData);
+            Debug.Log($"Field hands · {nv} vertices · {ni/3} triangles including sleeves and receiver");
             mesh.SetSubMesh(0,new SubMeshDescriptor(0,ni){vertexCount=nv},MeshUpdateFlags.DontRecalculateBounds);
-            mesh.bounds=new Bounds(Vector3.zero,Vector3.one*240);SurveyGeometry(mesh);mesh.UploadMeshData(true);
+            mesh.bounds=new Bounds(Vector3.zero,Vector3.one*240);
+            PrepareRainCloth(mesh);SurveyGeometry(mesh);mesh.UploadMeshData(true);
             fabric=new Texture2D(512,512,TextureFormat.RGB24,true,true){anisoLevel=4};
             fabric.SetPixelData(r.ReadBytes(512*512*3),0);fabric.Apply(true,true);
             rows=r.ReadInt32();
@@ -76,7 +88,11 @@ internal sealed partial class WristRig : IDisposable {
             }
         }
         Resources.UnloadAsset(data);
+        PrepareFist();
         material=new Material(shader);
+        StreetSidearm.ApplyFinish(material);
+        material.SetTexture("_FieldGlove",Resources.Load<Texture2D>("FieldGlove"));
+        material.SetTexture("_FieldSleeve",Resources.Load<Texture2D>("FieldSleeve"));
         material.SetVectorArray("_BoundsFit",shells);
         material.SetTexture("_Cloth",fabric);material.SetTexture("_Glyphs",screen);
         render=new CommandBuffer{name="First person · receiver"};
@@ -101,6 +117,7 @@ internal sealed partial class WristRig : IDisposable {
         render.ClearRenderTarget(true,false,Color.clear);
         render.DrawMesh(mesh,Matrix4x4.identity,material,0,0);
         DrawHardware();
+        DrawSpray();
         if(visible)foreach(var instance in echoes)render.DrawMesh(mesh,Matrix4x4.identity,material,0,1,instance);
     }
     public void Passage(float t,float movement,float duration,bool flicker){
@@ -133,16 +150,18 @@ internal sealed partial class WristRig : IDisposable {
         UnityEngine.Object.Destroy(fabric);UnityEngine.Object.Destroy(screen);
     }
     public void Reset(int current){
+        releaseAge=1;
         Show(false);
-        dial=goal=Max(0,current-1);rate=walk=run=read=selectWeight=pressWeight=0;
+        dial=goal=Max(0,StreetIndex.Position(current)-1);rate=walk=run=read=selectWeight=pressWeight=0;
         retrace=swipe=scroll=readEnd=flash=shorted=-999;
     }
     public bool CanDial=>read>.93f;
+    internal bool HandsFree=>read<.01f&&selectWeight<.01f&&pressWeight<.01f&&releaseAge>=.41f;
     public void Lower(int current){
         readEnd=-999;
         if(current<1)return;
         scroll=-999;
-        goal+=Repeat(current-1-goal+rows*.5f,rows)-rows*.5f;
+        goal+=Repeat(StreetIndex.Position(current)-1-goal+rows*.5f,rows)-rows*.5f;
     }
     public void Browse(double now,int sign){
         if(selectWeight>.18f){
@@ -157,7 +176,7 @@ internal sealed partial class WristRig : IDisposable {
         flash=now;
         if(broken)shorted=now;
         else{
-            goal+=Repeat(index-1-goal+rows*.5f,rows)-rows*.5f;
+            goal+=Repeat(StreetIndex.Position(index)-1-goal+rows*.5f,rows)-rows*.5f;
             scroll=now;
         }
         readEnd=now+(broken?1.42:1.18);
@@ -175,12 +194,11 @@ internal sealed partial class WristRig : IDisposable {
         }
     }
     static float Ease(float a,float b,float t)=>SmoothStep(0,1,InverseLerp(a,b,t));
-    public void Frame(double now,float dt,float stride,float sprint,float push,bool raised,bool browsing,bool broken,
-                      float falling,float comfort,bool flicker){
+    public void Frame(double now,float dt,float stride,float sprint,float footPhase,PunchMotion punch,
+                      float push,bool raised,bool browsing,bool broken,float falling,float comfort,bool flicker){
         clock+=dt;
         float gait=1-Exp(-dt*9);
         walk=Lerp(walk,stride,gait);run=Lerp(run,sprint,gait);
-        phase=Repeat(phase+dt*(walk*.917f+run*.581f),1);
         if(now>=scroll)dial=SmoothDamp(dial,goal,ref rate,.075f,100,dt);
         float travel=(float)(now-swipe);
         bool hitting=push>=0&&push<.804f;
@@ -189,12 +207,11 @@ internal sealed partial class WristRig : IDisposable {
         pressWeight=hitting?Max(cycle,MoveTowards(pressWeight,0,dt*4.4f)):0;
         read=MoveTowards(read,raised||now<readEnd?1:0,dt*(raised?4.8f:4));
         selectWeight=MoveTowards(selectWeight,browsing?1:0,dt*(browsing?4.2f:8.1f));
-        float sway=.36f+.64f*comfort;
-        float beat=phase*2*PI;
-        float walkCycle=comfort>=.99f?phase:Asin(Sin(beat)*sway)/(2*PI);
-        Blend(0,Repeat(clock/4.027f,1),1);
-        Blend(1,Repeat(walkCycle,1),walk>0?Clamp01((walk-run)/Max(.0001f,1-run)):0);
-        Blend(2,Repeat(walkCycle,1),run);
+        SwingArms(footPhase,comfort);
+        if(punch.guard>0){
+            PoseFist(0,-1,punch);
+            PoseFist(right,1,punch);
+        }
         float present=SmoothStep(0,1,read);
         Blend(4,0,present);
         // A higher address scrolls the rows upward. Clip 5 moves bottom to top.
@@ -208,8 +225,9 @@ internal sealed partial class WristRig : IDisposable {
         if(hitting)Blend(3,push/.804f,pressWeight);
         float handling=Max(present,pressWeight);
         float aspect=eye.aspect;
-        float spread=Clamp(aspect*15.7f-27.91f,-7,18)*(1-handling);
-        SetGrip(beat,comfort,flicker);
+        float spread=Clamp(aspect*15.7f-27.91f,-7,18)*(1-handling)*(1-punch.guard);
+        releaseAge+=dt;
+        SetGrip(footPhase,comfort,flicker);
         float sink=falling<0?0:Ease(.08f,.38f,falling)*(1-Ease(1.05f,1.51f,falling));
         for(int i=0;i<nodes.Length;i++){
             var sample=poses[i];var joint=nodes[i];
@@ -217,7 +235,7 @@ internal sealed partial class WristRig : IDisposable {
             if(joint.parent<0){
                 sample.pos.x+=i==right?spread:-spread;
                 float focus=Max(selectWeight,pressWeight);
-                sample.pos.y-=sink*20+handling*(8.8f-3.35f*focus)+(1-handling)*(1.94f*(1-walk)+2.27f*run);
+                sample.pos.y-=sink*20+handling*(8.8f-3.35f*focus);
                 sample.pos.x-=handling*(1-focus)*2.1f;
                 sample.pos.z-=handling*6.1f;
                 if(SplitAmount>0){

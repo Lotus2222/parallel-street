@@ -5,7 +5,7 @@ float3 showerSky(float3 ray){
     float a=ssCloud(sheet*1.28+13.4),b=ssCloud(sheet*2.6+35.3);
     float bank=smoothstep(-.47,.18,ray.x+.63*(a-.5));
     float h=smoothstep(.014,.582,up);
-    float3 blue=lerp(float3(.98,.956,.798),float3(.146,.557,.891),sqrt(h));
+    float3 blue=lerp(float3(.936,.93,.874),float3(.332,.539,.713),sqrt(h));
     float billow=smoothstep(.451,.633,a+.176*b-.067+.191*bank);
     float rim=smoothstep(.298,.714,b);
     float3 white=lerp(float3(.76,.816,.865),float3(1.05,1.01,.903),smoothstep(.383,.639,a+.14*rim));
@@ -13,7 +13,7 @@ float3 showerSky(float3 ray){
     float3 c=lerp(blue,lerp(white,storm,bank),billow);
     c=lerp(c,float3(.542,.645,.709),.51*bank);
     float s=saturate(dot(ray,_ShowerSun));
-    c+=float3(1.,.74,.34)*(.26*pow(s,6.)+.42*pow(s,83.)+2.4*pow(s,1610.));
+    c+=float3(1.,.844,.603)*(.224*pow(s,6.)+.359*pow(s,83.)+1.86*pow(s,1610.));
     c=lerp(float3(.927,.918,.822),c,smoothstep(-.071,.174,ray.y));
     return ssBow(c,ray,500.);
 }

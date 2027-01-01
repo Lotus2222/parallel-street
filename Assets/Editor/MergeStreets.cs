@@ -13,7 +13,7 @@ public static partial class BuildLane {
         Array.Copy(original,data,first);
         data[total]=original[first];
         for(int i=first;i<total;i++){
-            if(i+1==StreetIndex.Bharata||i+1==StreetIndex.Expressionism||i+1==StreetIndex.Sunrise||i+1==StreetIndex.Sunshower||i+1==StreetIndex.Shambhala)continue;
+            if(i+1==StreetIndex.Matera||i+1==StreetIndex.Arles||i+1==StreetIndex.Gorge||i+1==StreetIndex.Expressionism||i+1==StreetIndex.Sunrise||i+1==StreetIndex.Sunshower||i+1==StreetIndex.Shambhala)continue;
             var file=lightDir+"MoorEdition/"+label+" "+(i+1)+".asset";
             data[i]=AssetDatabase.LoadAssetAtPath<T>(file);
             if(!data[i])throw new FileNotFoundException(file);
@@ -37,7 +37,9 @@ public static partial class BuildLane {
             walk.courtOcclusion=AddLightSlots(walk.courtOcclusion,first,StreetIndex.Total,"Court");
             walk.streetGlass=AddLightSlots(walk.streetGlass,first,StreetIndex.Total,"Opposite");
             if(first<StreetIndex.Shambhala)BakeRidgeSlot(walk);
-            if(first<StreetIndex.Bharata)BakeBharata(walk);
+            if(first<StreetIndex.Gorge)BakeGorge(walk);
+            if(first<StreetIndex.Arles)BakeArles(walk);
+            if(first<StreetIndex.Matera)BakeMatera(walk);
             if(first<StreetIndex.Expressionism)BakeExpressionism(walk);
             if(first<StreetIndex.Sunshower)BakeShowerSlot(walk);
             if(first<StreetIndex.Sunrise){

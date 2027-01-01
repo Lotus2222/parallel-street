@@ -25,6 +25,7 @@ public partial class Walk {
             ReadLens(saved);
             Check(profiles.comfort&&Lens.flicker&&Lens.dot&&Lens.fov==59&&Lens.motion==2&&Lens.sensitivity==80&&Lens.bob==0&&Lens.zoom==1,"reload comfort");
             Check(profiles.normal.sight==4&&Lens.sight==2,"reload both gun reticles");
+            Check(profiles.normal.gunVolume==110&&Lens.gunVolume==145,"reload both gun volumes");
             Check(profiles.normal.fov==68&&profiles.normal.limit==120&&!profiles.normal.sync,"reload standard");
             Check(Abs(eye.fieldOfView-59)<.01f&&QualitySettings.vSyncCount==1,"loaded lens applied");
             if(PlayerPrefs.HasKey(key)){PlayerPrefs.DeleteKey(key);PlayerPrefs.Save();}
@@ -35,6 +36,10 @@ public partial class Walk {
             OpenSettings();yield return null;
             Snap(path,"Menu",1600,1000);
             Press(3);
+            // Browsing past the selection must survive a round trip to F2.
+            RevealCard(Worlds);
+            float scrollBeforeLens=menuScroll;
+            Check(scrollBeforeLens>0&&PickZone(Zone(Worlds).center)==Worlds,"browse to final row");
             Press(PickZone(Zone(lensButton).center));yield return null;
             Check(lensPage&&settingsOpen&&!lensOnly&&World==here&&selected==3,"nested lens");
             Snap(path,"Classic",1600,1000);
@@ -42,6 +47,18 @@ public partial class Walk {
             var legacy=LensProfile.Defaults(false);
             legacy.Decode("58,100,50,0,0,90,1,0,0");
             Check(legacy.sight==0&&legacy.dot&&!legacy.flicker&&legacy.fov==58,"old lens save");
+            legacy.Decode("59,85,55,0,1,90,1,0,0,3");
+            Check(legacy.gunVolume==125&&legacy.sight==3&&legacy.fov==59,"old reticle save adopts default gun volume");
+            Check(Lens.gunVolume==125&&profiles.gentle.gunVolume==125,"default gun volume");
+            Vector2 gain=new Vector2(minBar,LensZone(gunVolumeRow).center.y);
+            Check(LensHit(gain)==gunVolumeRow,"gun slider target");
+            LensInput(gain,true,true,false);Check(Lens.gunVolume==0,"mute gun");
+            gain.x=maxBar;LensInput(gain,false,true,false);Check(Lens.gunVolume==150,"gun volume ceiling");
+            gain.x=Lerp(minBar,maxBar,2f/3);
+            LensInput(gain,false,false,true);
+            Check(Lens.gunVolume==100&&Lens.bob==100&&mouseDown==-1,"original gain independent of bob");
+            LensChange(gunVolumeRow,1);LensChange(gunVolumeRow,1);
+            Check(Lens.gunVolume==110,"keyboard gun gain");
             for(int n=0;n<sightNames.Length;n++){
                 Click(sightRow,(n+.5f)/sightNames.Length);
                 Check(Lens.sight==n,"choose reticle "+n);
@@ -76,7 +93,12 @@ public partial class Walk {
             Snap(path,"Zoom",1600,1000);
             Click(zoomRow,.51f);Click(dotRow);Check(!Lens.dot&&Lens.zoom==0,"independent edits");
             Click(resetLens);Check(Lens.dot&&Lens.zoom==1&&profiles.normal.fov==68,"reset only active profile");
-            lensFocus=syncRow;FocusLens(1);Check(lensFocus==sightRow,"keyboard skips synced limit");
+            Check(Lens.gunVolume==125&&profiles.normal.gunVolume==110,"inactive gun volume preserved");
+            lensFocus=syncRow;FocusLens(1);Check(lensFocus==gunVolumeRow,"keyboard skips synced limit");
+            LensChange(lensFocus,1);Check(Lens.gunVolume==130,"comfort gun gain");
+            Snap(path,"GunVolume",960);
+            RangeSet(gunVolumeRow,145);
+            FocusLens(1);Check(lensFocus==sightRow,"reticle follows gun slider");
             Check(Lens.sight==0&&profiles.normal.sight==4,"reset active shape");
             LensChange(sightRow,-1);Check(Lens.sight==noSight,"wrap to disabled");
             Click(sightRow,.412f);Check(Lens.sight==2,"comfort ring");
@@ -86,6 +108,8 @@ public partial class Walk {
             Check(Lens.flicker,"flicker override");
             RangeSet(fovRow,59);Click(backButton);
             Check(!lensPage&&settingsOpen&&selected==3&&World==here&&!lensSample,"back without travel");
+            Check(Abs(menuScroll-scrollBeforeLens)<.01f&&PickZone(Zone(Worlds).center)==Worlds,
+                "restore scrolled world list after lens settings");
             Press(backButton);
             Check(!settingsOpen&&World==here&&transform.position==origin&&eye.transform.rotation==angleBefore&&!backdrop,"no travel on close");
             Snap(path,"Reference",1600,1000);
@@ -93,6 +117,8 @@ public partial class Walk {
             Snap(path,"Shortcut",1280,800);
             Click(profileRow);Check(!profiles.comfort&&Lens.fov==68&&Lens.limit==120&&Lens.zoom==2,"previous profile");
             Click(profileRow);Check(Lens.fov==59&&Lens.dot&&Lens.sync,"return to custom comfort");
+            var savedGain=new LensProfile();savedGain.Decode(Lens.Encode());
+            Check(savedGain.gunVolume==145&&profiles.normal.gunVolume==110,"independent gain roundtrip");
             Click(goButton);Check(!settingsOpen&&!lensPage&&World==here&&!lensSample,"done without travel");
             if(write){
                 Check(!PlayerPrefs.HasKey(key),"clean test key");

@@ -42,7 +42,9 @@ public sealed class RainOptics:MonoBehaviour
             var g=new GameObject("Rain reflection"){hideFlags=HideFlags.HideAndDontSave};
             mirror=g.AddComponent<Camera>();mirror.enabled=false;
         }
-        int w=Mathf.Clamp(source.pixelWidth/2,320,1024);
+        // Give nearby boots, fingers and armour trim enough samples without
+        // changing target sizes (or allocating a new buffer) as pitch changes.
+        int w=Mathf.Clamp(walk.Raining?source.pixelWidth*2/3:source.pixelWidth/2,320,walk.Raining?1408:1024);
         int h=Mathf.Max(180,Mathf.RoundToInt(w/source.aspect));
         if(morning){
             // The water wraps the long western quay as well as its lower end.
@@ -112,7 +114,7 @@ public sealed class RainOptics:MonoBehaviour
         }
         mirror.CopyFrom(source);
         mirror.enabled=false;
-        mirror.cullingMask=mask;
+        mirror.cullingMask=StreetReflection.Layers(mask);
         mirror.depthTextureMode=DepthTextureMode.None;
         mirror.allowMSAA=false;mirror.useOcclusionCulling=false;
         mirror.targetTexture=view;

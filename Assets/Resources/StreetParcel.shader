@@ -14,11 +14,11 @@ Shader "Street/Personal effects" {
  #include "AutoLight.cginc"
  #include "Assets/Street/SidearmSurface.cginc"
  float _Film,_Wet;
- struct Vin {float4 vertex:POSITION;float3 n:NORMAL;float4 color:COLOR;};
- struct Data {float4 pos:SV_POSITION;float3 n:TEXCOORD0;float3 p:TEXCOORD1;float4 c:COLOR;float3 xyz:TEXCOORD3;SHADOW_COORDS(2)};
+ struct Vin {float4 vertex:POSITION;float3 n:NORMAL;float4 color:COLOR;float2 uv:TEXCOORD0;};
+ struct Data {float4 pos:SV_POSITION;float3 n:TEXCOORD0;float3 p:TEXCOORD1;float4 c:COLOR;float3 xyz:TEXCOORD3;float2 uv:TEXCOORD4;SHADOW_COORDS(2)};
  Data vert(Vin v){
     Data o;o.pos=UnityObjectToClipPos(v.vertex);o.p=mul(unity_ObjectToWorld,v.vertex).xyz;
-    o.n=UnityObjectToWorldNormal(v.n);o.c=v.color;o.xyz=v.vertex.xyz;TRANSFER_SHADOW(o)
+    o.n=UnityObjectToWorldNormal(v.n);o.c=v.color;o.xyz=v.vertex.xyz;o.uv=v.uv;TRANSFER_SHADOW(o)
     return o;
  }
  half4 frag(Data i):SV_Target{
@@ -27,7 +27,7 @@ Shader "Street/Personal effects" {
     float3 sky=.38+.2*saturate(n.y)+.14*_LightColor0.rgb;
     float edge=pow(1.-saturate(abs(dot(n,v))),4);
     float spec=pow(saturate(dot(n,normalize(l+v))),52.);
-    float3 base=stockFinish(i.c.rgb,i.xyz,i.c.a);
+    float3 base=fieldFinish(i.c.rgb,i.uv,i.xyz,i.c.a);
     float3 color=base*(sky+.49*lit*_LightColor0.rgb)+i.c.a*(.32*spec+.18*edge+.074*max(0.,n.y));
     color=burnish(color,base,i.xyz,n,reflect(-v,n),sky,_LightColor0.rgb,sky,i.c.a,_Wet);
     color*=1-.13*_Wet;

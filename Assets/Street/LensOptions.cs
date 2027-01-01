@@ -3,30 +3,32 @@ using UnityEngine;
 using static UnityEngine.Mathf;
 
 public partial class Walk {
+    const int defaultGunVolume=125,maxGunVolume=150;
     // Both profiles are editable. Switching back restores the player's
     // own values, including the cap that was in use before synchronizing.
     sealed class LensProfile {
-        public int fov, sensitivity, bob, zoom, motion, limit, sight;
+        public int fov, sensitivity, bob, zoom, motion, limit, sight, gunVolume;
         public bool dot, sync, flicker;
 
         public static LensProfile Defaults(bool comfort){
             return new LensProfile{
                 fov=comfort?62:56, sensitivity=comfort?80:100,
                 bob=comfort?0:100, zoom=comfort?1:0, motion=comfort?2:0,
-                dot=comfort, sync=comfort, flicker=!comfort, limit=90
+                dot=comfort, sync=comfort, flicker=!comfort, limit=90, gunVolume=defaultGunVolume
             };
         }
-        // Optional fields preserve the original eight- and nine-field saves.
-        public string Encode()=>string.Join(",",new[]{fov,sensitivity,bob,zoom,motion,limit,dot?1:0,sync?1:0,flicker?1:0,sight});
+        // Append new controls so older profiles retain their existing settings.
+        public string Encode()=>string.Join(",",new[]{fov,sensitivity,bob,zoom,motion,limit,dot?1:0,sync?1:0,flicker?1:0,sight,gunVolume});
         public void Decode(string data){
             string[] fields=data.Split(',');
-            if(fields.Length<8||fields.Length>10)return;
+            if(fields.Length<8||fields.Length>11)return;
             int[] v=new int[fields.Length];
             for(int i=0;i<v.Length;i++)if(!int.TryParse(fields[i],out v[i]))return;
             fov=v[0];sensitivity=v[1];bob=v[2];zoom=v[3];motion=v[4];limit=v[5];
             dot=v[6]==1;sync=v[7]==1;
             if(v.Length>=9)flicker=v[8]==1;
             sight=v.Length>=10&&v[9]>=0&&v[9]<sightNames.Length?v[9]:0;
+            gunVolume=v.Length>=11?Clamp(v[10],0,maxGunVolume):defaultGunVolume;
             fov=Clamp(fov,34,76);sensitivity=Clamp(sensitivity,20,200);
             bob=Clamp(bob,0,100);zoom=Clamp(zoom,0,2);motion=Clamp(motion,0,2);
             if(Array.IndexOf(frameCaps,limit)<0)limit=90;

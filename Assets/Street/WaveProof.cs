@@ -50,21 +50,21 @@ public partial class Walk {
             if(j==83)Snap(path,"Back83",1152);
             if(j%8==0)yield return null;
         }
-        Expect(World==2&&departingView==null&&carry==null&&!Street(1).activeSelf&&transform.position.z<before.z-4,"backpedal with turn");
+        Expect(World==3&&departingView==null&&carry==null&&!Street(1).activeSelf&&transform.position.z<before.z-4,"backpedal with turn");
         Place(start,angle.y,angle.x);
         for(int j=0;j<68;j++){
             Step(j==0||j==23||j==31||j==40,.16f);
             if(j==18||j==37||j==46||j==54||j==64)Inspect("Chain"+j);
             if(j%7==0)yield return null;
         }
-        Expect(World==6,"four queued switches while backpedalling");
+        Expect(World==7,"four queued switches while backpedalling");
         OpenSettings(true);CloseSettings(false);
         Expect(!wristRaised&&carry==null&&departingView==null,"reset on settings");
         var baseColliders=new int[Worlds+1];
         for(int j=1;j<=Worlds;j++)
             foreach(var c in Street(j).GetComponentsInChildren<Collider>(true))if(c.enabled)baseColliders[j]++;
         for(int j=1;j<=Worlds;j++){
-            int next=j%Worlds+1;
+            int next=StreetIndex.Step(j);
             Place(start,angle.y,angle.x);DirectTravel(j);PassageStep(.01f);ClearPassage();
             Switch(next);
             for(int k=0;k<10;k++)Step(false,-.8f);

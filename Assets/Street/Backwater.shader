@@ -22,6 +22,7 @@ Shader "Lane/Backwater" {
    #pragma target 3.5
    #pragma multi_compile_fwdbase nolightmap nodynlightmap nodirlightmap novertexlight
    #include "AutoLight.cginc"
+   #include "StreetFootWater.cginc"
    struct v2f {float4 pos:SV_POSITION; float3 p:TEXCOORD0; float3 N:TEXCOORD1; float2 kind:TEXCOORD2; float3 col:COLOR; SHADOW_COORDS(3) float4 projected:TEXCOORD4;};
    v2f vert(FieldVertex v){
       breeze(v);
@@ -234,13 +235,15 @@ float obstruction(float3 p,float3 N){
             float puddle=1.-smoothstep(.859,.993,edge);
             float rim=1.-smoothstep(.927,1.67,edge);
             float2 ring=ripples(p.xz*.687+1.91,1.217);
-            [branch] if(puddle>.001)ring+=footWave(p.xz,_MarshLeft)+footWave(p.xz,_MarshRight);
-            float2 wave=ring*.0073+.0028*float2(mass-.5,fine);
+            // The standalone audio proof can run without the soldier rig.
+            [branch] if(_TreadWorld!=21.&&puddle>.001)ring+=footWave(p.xz,_MarshLeft)+footWave(p.xz,_MarshRight);
+            float4 tread=treadWater(p,puddle,21.);
+            float2 wave=ring*.0073+.0028*float2(mass-.5,fine)+tread.xy;
             float3 sky=tex2Dlod(_WetImage,float4(saturate(uv+wave),0,.386+abs(fine))).rgb;
             col*=1.-rim*.482;
             float grazing=pow(1.-saturate(dot(N,E)),1.91);
             col=lerp(col,sky*float3(.849,.876,.801),puddle*(.327+.637*grazing));
-            col+=puddle*.046*ring.x;
+            col=treadSheen(col+puddle*.046*ring.x,tread);
          }
       }
       float dist=max(0.,d-8.);

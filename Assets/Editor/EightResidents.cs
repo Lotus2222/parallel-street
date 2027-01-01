@@ -132,42 +132,60 @@ public static partial class BuildLane
             for(int j=-2;j<=2;j++){
                 if(j==0)continue;
                 float x=j*2.28f;
-                // Curved opening gasket and muntins. Recess the light below the canopy.
-                ArcBand(At(x,1.949f,.326f),.734f,.735f,.048f,.051f,c,rail);
-                for(int side=-1;side<=1;side+=2)B(x+side*.731f,1.344f,.322f,.049f,1.219f,.061f,c,rail);
-                B(x,3.232f,.671f,1.22f,.065f,.227f,0xdeffff,glow);
+                // Locker bays replace the whole lower window, including the gasket.
+                if(a%2==0||j!=1){
+                    BathArch(At(x,2.08f,.297f),.729f,.724f,.047f,.136f,c,rail);
+                    for(int side=-1;side<=1;side+=2)B(x+side*.729f,1.69f,.297f,.047f,.78f,.136f,c,rail);
+                    BathArch(At(x,1.30f,.297f),.729f,.724f,.047f,.136f,c,rail,-1);
+                }
+                B(x,3.243f,.671f,1.315f,.065f,.312f,0x637891,rail);
+                B(x,3.201f,.671f,1.22f,.044f,.227f,0xdeffff,glow);
                 if(height>6){
-                    Loop(At(x,5.54f,.134f),V.right*.668f,V.up*.668f,.076f,paper,26);
+                    BathRing(At(x,5.54f,.106f),.668f,.076f,paper);
                     B(x,5.54f,.189f,1.302f,.047f,.062f,c,rail);
                 }
             }
             if(a%3!=2){
-                // Concentric pink and white wrapping on a wall-mounted life ring.
-                V o=At(-1.61f,1.19f,.593f);
-                for(int j=0;j<4;j++)ArcBand(o,.482f,.482f,.251f,.25f,paper,rail,j*PI*.5f+.58f,.308f,6);
-                B(o.x,1.74f,.428f,.123f,.13f,.439f,c,rail);
+                V o=At(-2.28f,1.47f,.567f);
+                BathRing(o,.465f,.123f,a%2==0?0xff8940:0xeb5779,true);
+                // Bolted clip from the central mullion, clear of the glazing.
+                B(o.x,2.072f,.36f,.111f,.193f,.047f,0x596c89,rail);
+                B(o.x,2.076f,.538f,.081f,.043f,.361f,0x596c89,rail);
+                B(o.x,1.995f,.707f,.075f,.192f,.049f,0x596c89,rail);
+                CirclePane(o.x,1.935f,.706f,.022f,porcelain,rail,10);
+                B(o.x,1.015f,.407f,.092f,.087f,.111f,c,rail);
+            }else{
+                BathClock(At(-2.28f,1.695f,.35f),.606f,1);
             }
             if(a%2!=0){
+                // Keep one level top. Skirts extend below the grade at either end.
                 for(int j=0;j<3;j++){
                     float x=2.147f+j*.623f;
-                    B(x,1.128f,.495f,.61f,1.949f,.53f,paper,tiles);
+                    B(x,1.332f,.387f,.61f,1.949f,.746f,paper,tiles);
                     for(int k=0;k<2;k++){
-                        float y=.666f+.941f*k;
+                        float y=.862f+.941f*k;
                         B(x,y,.786f,.579f,.917f,.064f,(k+j+a)%2==0?0x67c2c9:0xf7ba96,rail);
-                        for(int l=0;l<4;l++)B(x,y+.206f+l*.042f,.826f,.249f,.018f,.022f,0x864f61,rail);
-                        CirclePane(x+.18f,y,.831f,.049f,porcelain,rail,10);
+                        for(int l=0;l<4;l++)B(x,y+.206f+l*.042f,.822f,.249f,.018f,.022f,0x864f61,rail);
+                        B(x-.097f,y,.824f,.174f,.087f,.02f,porcelain,rail);
+                        for(int n=0;n<=j;n++)B(x-.097f+(n-.5f*j)*.039f,y,.839f,.018f,.047f,.012f,lead,rail);
+                        CirclePane(x+.18f,y,.808f,.062f,porcelain,rail,14);
+                        B(x+.18f,y,.859f,.024f,.087f,.036f,antique,brass);
+                        for(int s=-1;s<=1;s+=2)B(x-.259f,y+s*.29f,.821f,.033f,.109f,.049f,c,rail);
                     }
-                    B(x,-.08f,.517f,.472f,.519f,.411f,c,tiles);
+                    B(x,.022f,.393f,.546f,.701f,.589f,c,tiles);
                 }
             }else{
-                for(int j=1;j<=2;j++){
-                    V v=At(1.06f+2.34f*j,0,.631f);
-                    Newel(v,1.24f,c);
-                    Tube(v-V.up*.48f,v,.043f,c,rail);
-                    Tube(v+V.up*.923f,v+At(-.06f,.923f,.341f),.041f,paper,rail);
-                    Pod(v+V.up*1.28f,.097f,.097f,.097f,creamLight,glow,12);
+                for(int side=-1;side<=1;side+=2){
+                    float x=4.39f+side*1.066f;
+                    V v=At(x,Pad(x)-.016f,.694f);
+                    Tube(v,At(x,1.38f,.694f),.041f,c,rail,10);
+                    Disc(v+V.up*.09f,.085f,.172f,c,rail,12);
+                    Disc(At(x,1.38f,.694f),.073f,.087f,c,rail,12);
+                    Tube(At(x,1.042f,.694f),At(x,1.042f,1.097f),.034f,paper,rail,10,-1,true);
+                    Pod(At(x,1.49f,.694f),.097f,.097f,.097f,creamLight,glow,12);
                 }
-                B(4.5f,.524f,.866f,2.467f,.17f,.531f,c,tiles);
+                B(4.39f,.739f,.874f,2.467f,.138f,.531f,c,tiles);
+                for(int n=-1;n<=1;n++)B(4.39f,.819f,.938f+n*.125f,2.423f,.029f,.106f,paper,rail);
             }
             if(a%3==0)for(int j=-5;j<=5;j++){
                 B(j,4.154f,.134f,.917f,.099f,.263f,paper,rail);

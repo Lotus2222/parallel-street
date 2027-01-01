@@ -38,14 +38,27 @@ public static partial class BuildLane
                     if(i==1){
                         for(int k=0;k<4;k++){
                             float r=R(.19f,.772f);
-                            Pod(p+At(-s*R(.2f,1.94f),R(3.5f,9.78f),R(-3,3)),r,r,r,Pick(0xffb7b8,0xffdd89,0xb7ebea),181,12);
+                            float dx=R(.65f,2.14f),h=R(4.01f,9.36f),offset=R(-.5f,.5f);
+                            Pod(p+At(-s*dx,h,offset+(k-1.5f)*2.65f),r,r,r,Pick(0xffb7b8,0xffdd89,0xb7ebea),181,20);
                         }
                         for(int k=0;k<2;k++){
-                            V u=p+V.forward*k*.47f;
-                            Tube(u,u+V.up*2.04f,.044f,paper);
-                            Tube(u+V.up*2.04f,u+At(s*.51f,2.04f,0),.044f,paper);
+                            V u=p+V.forward*(k-.5f)*.47f;
+                            for(int m=0;m<2;m++){
+                                V v=u+V.right*(s*.49f*m),foot=P(v.x,v.z);
+                                Disc(foot+V.up*.024f,.082f,.08f,trim[i],rail,12);
+                                Tube(foot,v+V.up*1.846f,.044f,paper,rail,10);
+                            }
+                            V bend=u+V.up*1.846f;
+                            for(int m=1;m<=12;m++){
+                                float t=m*PI/12;
+                                V next=u+At(s*.245f*(1-Cos(t)),1.846f+.245f*Sin(t),0);
+                                Tube(bend,next,.044f,paper,rail,10);bend=next;
+                            }
                         }
-                        for(int k=0;k<7;k++)Tube(p+V.up*(.22f+k*.26f),p+At(0,.22f+k*.26f,.47f),.028f,paper);
+                        for(int k=0;k<7;k++){
+                            V rung=p+V.up*(.22f+k*.26f);
+                            Tube(rung-V.forward*.235f,rung+V.forward*.235f,.028f,paper);
+                        }
                     }
                     if(i==3){
                         B(p.x,p.y+1.27f,z,.356f,2.872f,1.337f,0x737977,rail);
@@ -90,7 +103,7 @@ public static partial class BuildLane
             for(int s=-1;s<=1;s+=2)for(int k=0;k<4;k++){
                 float z=47.314f+1.143f*k;
                 V p=P(s*3.455f,z);
-                if(i==1)Pod(p+V.up*.386f,.42f,.387f,.405f,k%2==0?0xf1a8ae:0xffdb77,tiles,10);
+                if(i==1)Pod(At(s*3.8f,G(49)+.614f,z),.36f,.387f,.362f,k%2==0?0xf1a8ae:0xffdb77,tiles,20);
                 else if(i!=3)Bush(p+V.up*.496f,At(.401f,.392f,.686f),0x5a762d,186,1.54f);
             }
         }
@@ -110,18 +123,26 @@ public static partial class BuildLane
             if(i==1){
                 for(int s=-1;s<=1;s+=2){
                     B(14*s,.18f,84,6,.59f,67,paper,tiles);
-                    for(int j=0;j<28;j++)Pod(At(8*s,.153f,53+1.86f*j),.235f,.243f,.761f,j%3==0?0xff575b:paper,182,7);
+                    Tube(At(8.964f*s,.107f,52),At(8.964f*s,.107f,104),.036f,0xd99c88,rail);
+                    for(int j=0;j<28;j++)Pod(At(8.964f*s,.116f,53+1.86f*j),.235f,.243f,.761f,j%3==0?0xff575b:paper,182,12);
                     for(int j=0;j<7;j++){
                         float x=s*13,z=59+j*8;
                         B(x,2.17f,z,.36f,4.6f,.521f,0xffa899,wall);
                         B(x-s*.921f,4.45f,z,2.47f,.219f,.532f,paper,wall);
+                        B(x,.606f,z,.581f,.284f,.754f,0x5fa6ae,tiles);
+                        B(x,3.988f,z,.39f,.157f,.552f,0xec7063,rail);
+                        Edge(At(x,3.639f,z),At(x-s*.831f,4.392f,z),.079f,0xef8270,rail);
                     }
                 }
                 for(int j=-3;j<=3;j++){
                     float x=j*2.36f;
-                    B(x,1.32f,78,2.32f,2.82f,3,paper,wall);
-                    for(int k=0;k<7;k++)B(x,.226f+.411f*k,70+k,2.346f,.442f,1.016f,0xffd3c3,wall);
-                    B(x,3.01f,78,2.316f,.21f,3.237f,0xfa949e,wall);
+                    B(x,1.418f,78,2.32f,2.992f,3,paper,wall);
+                    for(int k=0;k<7;k++){
+                        float y=.21f+.411f*k;
+                        B(x,y,70+k,2.346f,.442f,1,0xffd3c3,wall);
+                        B(x,y+.234f,69.594f+k,2.293f,.029f,.149f,k==0?0xf38487:porcelain,tiles);
+                    }
+                    B(x,3.01f,78,2.316f,.21f,3,0xfa949e,wall);
                 }
             }
             if(i==0){

@@ -33,6 +33,11 @@ public partial class Walk {
         View("End",-.5f,-10,178,-7);
     }
     IEnumerator FuturoProof(string path){
+        if(System.Array.IndexOf(System.Environment.GetCommandLineArgs(),"-streetTriptych")>=0){
+            TriptychViews(path,1600);
+            Application.Quit();
+            yield break;
+        }
         int w=StreetIndex.Futuro;
         DirectTravel(w);yield return null;
         var root=Street(w);
@@ -49,7 +54,9 @@ public partial class Walk {
         Place(start,angle.y,angle.x);eye.fieldOfView=56;
         OpenSettings();yield return null;
         Snap(path,"Menu",1440);
-        ok&=PickZone(Zone(w).center)==w&&PickZone(Zone(w).center-Vector2.right*231)==StreetIndex.Moor;
+        ok&=PickZone(Zone(w).center)==w;
+        RevealCard(StreetIndex.Moor);
+        ok&=selected==w&&PickZone(Zone(StreetIndex.Moor).center)==StreetIndex.Moor;
         Press(StreetIndex.Zone);Press(goButton);
         ok&=World==StreetIndex.Zone&&streetPaving.enabled&&sharedStreet[0].sharedMaterial==zoneSkin;
         OpenSettings();Press(w);Press(goButton);

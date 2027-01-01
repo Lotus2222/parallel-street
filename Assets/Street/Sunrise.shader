@@ -18,6 +18,7 @@ Shader "Lane/Sunrise" {
    #pragma fragment frag
    #pragma target 4.0
    #include "Dawn.cginc"
+   #include "StreetFootWater.cginc"
    float _BelowStreet;
    sampler3D _NearMass;
    float _HasBakes;
@@ -84,7 +85,8 @@ Shader "Lane/Sunrise" {
         base+=float3(.093,.089,.093)*pool*max(.0,horizontal.r*2.);
         float sky=saturate(pow(1.-saturate(-eye.y),2.1)*1.3);
         radiance+=float3(.092,.096,.106)*sky*pool+float3(.113,.059,.017)*warm*pool;
-        base-=.041;
+        float4 tread=treadWater(p,pool,26.);
+        base=treadSheen(base-.041,tread);
         flecks*=.58;
     }else if(k==601||k==603){
         float2 q=st*(k==601?float2(1.53,2.81):float2(3.4,4.85));

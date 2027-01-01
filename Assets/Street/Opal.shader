@@ -93,6 +93,16 @@ Shader "Lane/Opal" {
            float cut=stamp(d,2.2,.034)+stamp(d,1.832,.048)+stamp(d,.742,.018)+stamp(d,.592,.034);
            cut+=trace(24.*a0/UNITY_PI,.045)*stamp(d,2.,.137);
            cut+=trace(4.*a0/UNITY_PI,.005)*stamp(d,1.28,.52);
+           // Long and short halves of each pointer use separate enamel colours.
+           float2 ray=abs(at);
+           float u=max(ray.x,ray.y),v=min(ray.x,ray.y);
+           float arrow=max(abs(u-.974)*.309+v-.209,.313-u);
+           float aa=max(.002,fwidth(arrow));
+           float3 tint=at.y>abs(at.x)?float3(.923,.325,.20):float3(.976,.886,.698);
+           float side=u==ray.y?at.x*sign(at.y):-at.y*sign(at.x);
+           tint=lerp(tint,float3(.208,.319,.448),.76*smoothstep(-aa,aa,side));
+           plate=lerp(plate,tint,1.-smoothstep(-aa,aa,arrow));
+           cut+=stamp(arrow,0.,.011)+stamp(d,1.73,.009);
            plate=lerp(plate,float3(1.,.751,.355),stamp(d,1.621,.061)+stamp(d,.332,.078));
            plate=lerp(plate,float3(.918,.325,.216),1.-smoothstep(.118,.135,d));
            rock=etch(plate,cut*.78+.34*ink);
@@ -112,6 +122,13 @@ Shader "Lane/Opal" {
        if(k==144){
            float high=saturate((p.y+.072*p.z-1.04)*.7);
            c*=.76+.41*high;
+           // Broad reflected dunes under a pair of thin, broken sky streaks.
+           float horizon=R.y-.036+.028*sin(R.z*27.)+.052*sin(R.z*8.);
+           float edge=max(.001,fwidth(horizon));
+           c=lerp(c,float3(.968,.581,.389),.235*(1.-smoothstep(-edge,edge,horizon))*high);
+           float stroke=R.y+.47*R.z;
+           float marks=stamp(stroke,.376,.038)+.83*stamp(stroke,.454,.009);
+           c+=float3(.235,.242,.219)*marks*(.37+.63*high);
            c+=float3(.136,.209,.173)*stamp(R.y,.178,.017)
              +float3(.087,.155,.132)*stamp(R.y,.252,.046);
        }
@@ -135,8 +152,12 @@ Shader "Lane/Opal" {
      float3 warm=c*float3(1.061,1.036,.997)*(.915+.105*saturate(nd))+.011;
      float3 cold=c*float3(.586,.659,.817)+float3(.058,.077,.129);
      cold=lerp(cold,float3(.947,.609,.567),under*.387);
-     float hatch=trace((uv.x*.52+uv.y)*14.,.055);
-     cold=etch(cold,hatch*.125*fade);
+     // Print hatching breaks at the lit edge. Keep smooth glass and ink separate.
+     float hatch=trace((uv.x*.52+uv.y)*14.+.083*grain,.055);
+     float crosshatch=trace((uv.x*.37-uv.y)*16.,.048);
+     float shadow=smoothstep(.06,.79,-nd);
+     float paper=k==144?.17:k==403?.53:1.;
+     cold=etch(cold,(hatch*.156+crosshatch*.132*shadow)*fade*paper);
      c=lerp(cold,warm,power);
      c=lerp(c,float3(.239,.205,.294),.34*(1.-smoothstep(.019,.077,dot(N,E)))*(1.-under));
      float3 air=lerp(float3(1.,.841,.764),float3(.786,.766,.928),smoothstep(80.,291.,dist));

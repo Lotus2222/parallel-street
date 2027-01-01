@@ -66,15 +66,18 @@ public static partial class BuildLane
             V p=new V(x+(i+.5f)*pitch,y+(j+.5f)*pitch,z);
             V depth=V.forward*.093f;
             int col=Tone(color,R(.91f,1.035f));
-            int seg=round?16:4;
+            // Include the four outside corners even when the opening is a diamond.
+            // Otherwise four adjacent blocks meet only at their tips.
+            int seg=round?24:8;
             V Unit(int a){
                 float th=a*Mathf.PI*2/seg;
                 return new V(Mathf.Cos(th),Mathf.Sin(th),0);
             }
             V Outer(V t)=>t*r/Mathf.Max(Mathf.Abs(t.x),Mathf.Abs(t.y));
+            V Inner(V t)=>t*r*.794f/(round?1:Mathf.Abs(t.x)+Mathf.Abs(t.y));
             for(int a=0;a<seg;a++){
                 V u=Unit(a),v=Unit(a+1);
-                V l=p+Outer(u),b=p+Outer(v),c=p+u*r*.794f,d=p+v*r*.794f;
+                V l=p+Outer(u),b=p+Outer(v),c=p+Inner(u),d=p+Inner(v);
                 Quad(l+depth,b+depth,d+depth,c+depth,col,stuccoMX);
                 Quad(c-depth,d-depth,b-depth,l-depth,col,stuccoMX);
                 Quad(c+depth,d+depth,d-depth,c-depth,Tone(col,.856f),stuccoMX);
@@ -97,12 +100,24 @@ public static partial class BuildLane
         for(int s=-1;s<=1;s+=2)for(int t=-1;t<=1;t+=2)
             Edge(origin+q*new V(.257f*s,0,.27f*t),baseP,.023f,iron);
     }
-    static void AgavePot(float x,float y,float z,float scale,int col){
-        V p=new V(x,y-.038f,z);
-        V top=p+V.up*.574f*scale;
-        Tube(p,top,.183f*scale,col,stuccoMX,16,.34f*scale);
-        Tube(top-V.up*.09f*scale,top+V.up*.019f*scale,.353f*scale,Tone(col,1.06f),stuccoMX,16);
-        Tube(top-V.up*.03f,top,.346f*scale,0x4a3926,0,16,-1,true);
+    static float PatioPaving(float x,float z){
+        V world=local.MultiplyPoint3x4(new V(x,0,z));
+        return G(world.z)-.012f-world.y;
+    }
+    static void AgavePot(float x,float z,float scale,int col){
+        // The shared sidewalk slopes in world Z, but the lot can face either way.
+        // Sink the foot ring just enough to make contact on the downhill side.
+        float y=PatioPaving(x,z);
+        V p=new V(x,y,z);
+        V At(float h)=>p+V.up*(h*scale);
+        V top=At(.533f);
+        Tube(At(-.018f),At(.045f),.19f*scale,Tone(col,.74f),stuccoMX,24,.202f*scale);
+        Tube(At(.045f),At(.462f),.195f*scale,col,stuccoMX,24,.332f*scale);
+        Tube(At(.331f),At(.38f),.292f*scale,0xe8c798,stuccoMX,24,.308f*scale);
+        Tube(At(.385f),At(.42f),.31f*scale,0x245c65,stuccoMX,24,.321f*scale);
+        Tube(At(.461f),At(.562f),.352f*scale,Tone(col,1.06f),stuccoMX,24,-1,true);
+        Tube(At(.56f),At(.568f),.317f*scale,0x4a3926,0,24,-1,true);
+        Loop(At(.565f),V.right*(.337f*scale),V.forward*(.337f*scale),.019f*scale,Tone(col,1.19f),24);
         Agave(top,scale*.79f);
         Hit(x,y+.23f*scale,z,.566f*scale,.59f*scale,.562f*scale);
     }
@@ -121,8 +136,16 @@ public static partial class BuildLane
                 float w=Mathf.Sin(t*3.14159f)*.84f+.31f*(1-t);
                 V edge=m+V.up*.056f*w*size;
                 V a1=edge-perp*w,b1=edge+perp*w;
-                Quad(last,l,a1,m,col,0);
-                Quad(last,m,b1,r,Tone(col,.827f),0);
+                if(j==1){
+                    Face(last,a1,m,col);
+                    Face(last,m,b1,Tone(col,.827f));
+                }else if(j==5){
+                    Face(last,l,m,col);
+                    Face(last,m,r,Tone(col,.827f));
+                }else{
+                    Quad(last,l,a1,m,col,0);
+                    Quad(last,m,b1,r,Tone(col,.827f),0);
+                }
                 if(j>1)Tube(r,b1,.0032f*size,0xabb477,0,3);
                 last=m;r=b1;l=a1;
             }

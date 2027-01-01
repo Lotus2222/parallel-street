@@ -62,22 +62,36 @@ public static partial class BuildLane {
                     float x=3.18f*side;
                     for(int j=0;j<23;j++){
                         if((j+side+1)%7==3)continue;
-                        V p=P(x,-12.5f+2.85f*j);
-                        Box(p+J*.034f,I*.123f,J*.124f,(K-.072f*J)*1.405f,china,shell);
-                        if(j%3==2)
-                            Box(p+.153f*J,I*.085f,.021f*J,(K-.072f*J)*.59f,tea,glaze);
+                        float z=-12.5f+2.85f*j;
+                        V slope=K-.072f*J;
+                        V p=P(x,z);
+                        float half=j==0?.995f:j==22?1.324f:1.405f;
+                        Box(p+J*.034f,I*.123f,J*.124f,slope*half,china,shell);
+                        if(j%3==2){
+                            // The enamel sits in a dark shoe let into the kerb.
+                            Box(p+.159f*J,I*.096f,.014f*J,slope*.651f,blue,seam);
+                            Box(p+.175f*J,I*.081f,.012f*J,slope*.59f,tea,glaze);
+                            Box(p+.176f*J+slope*.503f,I*.076f,.016f*J,slope*.036f,gold,dye);
+                        }
                     }
                 }
-                // Depth marks on both sides of the sounding plate.
-                foreach(float x in new[]{-2.77f,2.77f}){
-                    Tube(P(x,51.71f,-.18f),P(x,51.71f,.82f),.33f,china,shell,10,.16f,true);
-                    Disc(P(x,51.71f,.856f),.183f,.082f,blue,seam,16);
-                    Disc(P(x,51.71f,.93f),.123f,.073f,water,lit,16);
-                    Tube(P(x,-14,-.2f),P(x,-14,1.46f),.512f,china,shell,9,.28f,true);
+                // Both pairs of gauges stand outside the last reachable footfall.
+                foreach(float x in new[]{-3.41f,3.41f}){
+                    V gauge=P(x,51.956f);
+                    Tube(gauge-J*.18f,gauge+J*.82f,.33f,china,shell,20,.16f,true);
+                    Disc(gauge+J*.856f,.183f,.082f,blue,seam,24);
+                    Disc(gauge+J*.93f,.123f,.073f,water,lit,24);
+                    Disc(gauge+J*.707f,.199f,.051f,vermilion,dye,24);
+                    for(int i=0;i<5;i++){
+                        float h=.178f+.076f*i;
+                        V mark=gauge+h*J-(.33f-.17f*(h+.18f))*K;
+                        Box(mark,I*(i%2==0?.078f:.047f),J*.011f,K*.016f,blue,seam);
+                    }
+                    Tube(P(x,-14.14f,-.2f),P(x,-14.14f,1.46f),.512f,china,shell,18,.28f,true);
                 }
-                Box(P(0,52.097f,.26f),I*3.1f,J*.32f,K*.209f,china,shell);
-                B(0,G(52.097f)+.59f,52.097f,6.24f,.072f,.452f,tea,glaze);
-                B(0,G(-14.2f)+.646f,-14.2f,6.16f,.09f,.6f,tea,glaze);
+                Box(P(0,52.097f,.26f),I*3.21f,J*.32f,K*.209f,china,shell);
+                B(0,G(52.097f)+.59f,52.097f,6.446f,.072f,.452f,tea,glaze);
+                B(0,G(-14.2f)+.646f,-14.2f,6.31f,.09f,.6f,tea,glaze);
                 for(int j=-2;j<=2;j++){
                     V p=P(j*1.07f,-13.919f,.341f);
                     Arch(p,I,J,.176f,.046f,.068f,blue,seam,22,.23f,5.93f);
@@ -282,19 +296,37 @@ public static partial class BuildLane {
 
             static void Relay(){
                 Begin("Opal   Instruments in the sand");
-                void Post(float x,float z,float h){
-                    V at=P(x,z);
-                    Tube(at-J*.18f,at+J*.55f,.43f,china,shell,7,.303f,true);
-                    Tube(at+J*.41f,at+J*h,.226f,tea,glaze,8,.121f,true);
+                void Post(float side,float z,float h){
+                    // Leave clear sand around the whole foot, including the
+                    // downhill edge. The vane rotates to face the approach.
+                    V at=P(side*3.81f,z);
+                    Tube(at-J*.18f,at+J*.55f,.43f,china,shell,16,.303f,true);
+                    Disc(at+J*.489f,.334f,.042f,blue,seam,16);
+                    Tube(at+J*.41f,at+J*(h-.057f),.226f,tea,glaze,16,.12f,true);
                     for(int i=0;i<3;i++)Disc(at+J*(.621f+i*.086f),.24f,.045f,milk,shell,14);
-                    Disc(at+J*(h-.256f),.327f,.16f,vermilion,dye,12);
+                    Disc(at+J*(h-.256f),.29f,.126f,vermilion,dye,20);
+                    Disc(at+J*(h-.185f),.242f,.039f,blue,seam,20);
                     V mid=at+J*(h+.31f);
-                    Arch(mid,(I+K*.37f).normalized,J,.431f,.112f,.176f,milk,shell,32,.16f,tau-.4f);
-                    Disc(mid,.088f,.17f,water,lit,16);
+                    V up=(I-K*(side*.54f)).normalized;
+                    V normal=V.Cross(up,J);
+                    Arch(mid,up,J,.431f,.098f,.176f,milk,shell,44,.16f,tau-.4f);
+                    Arch(mid,up,J,.349f,.038f,.129f,tea,glaze,44,.2f,tau-.44f);
+                    Arch(mid,up,J,.436f,.112f,.184f,vermilion,dye,5,.95f,1.41f);
+                    // Both faces share a spindle and dial with a tapered needle.
+                    Tube(mid-.354f*J,mid,.026f,blue,seam,8);
+                    Tube(mid-.074f*normal,mid+.074f*normal,.112f,blue,seam,20,-1,true);
+                    Tube(mid-.093f*normal,mid+.093f*normal,.085f,water,lit,20,-1,true);
+                    float bearing=.39f+.033f*(z+6);
+                    Tube(mid+.068f*up,mid+.267f*(up*Cos(bearing)+J*Sin(bearing)),.037f,gold,dye,8,.008f,true);
+                    for(int i=0;i<10;i++){
+                        float t=1.67f+i*.237f;
+                        V ray=up*Cos(t)+J*Sin(t),tangent=J*Cos(t)-up*Sin(t);
+                        Box(mid+ray*.382f,ray*(i%3==0?.039f:.022f),tangent*.009f,normal*.095f,blue,seam);
+                    }
                 }
-                Post(-3.45f,-5.61f,2.48f);Post(3.45f,10.82f,1.47f);
-                Post(-3.45f,21.56f,2.38f);Post(3.45f,31.72f,1.55f);
-                Post(-3.45f,39.42f,1.61f);Post(3.45f,45.84f,2.26f);
+                Post(-1,-5.61f,2.48f);Post(1,10.82f,1.47f);
+                Post(-1,21.56f,2.38f);Post(1,31.72f,1.55f);
+                Post(-1,39.42f,1.61f);Post(1,45.84f,2.26f);
                 Finish();
                 Begin("Opal   Half-submerged archive");
                 void Bone(float a,float z,float r,float angle,float tilt){

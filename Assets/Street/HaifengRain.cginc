@@ -1,4 +1,5 @@
 // The two surfaces meet under the first line of the crossing.
+#include "StreetFootWater.cginc"
 float _BelowStreet;
 float4 _HFViews;
 Texture2D _WetImage, _WaterImage;
@@ -31,7 +32,8 @@ float3 wetAsphalt(float3 c,float3 p,float3 E,float2 screen,float wet,float dist,
               *(1.-.794*wet)+float2(.003,.008)*flow;
     jog+=ripple*float2(.015,.039);
     jog*=1.-.53*smoothstep(9.,32.,dist);
-    float2 uv=clamp(screen+jog,.002,.998);
+    float4 tread=treadWater(p,smoothstep(.12,.85,wet),23.);
+    float2 uv=clamp(screen+jog+tread.xy,.002,.998);
     float mip=2.44-2.16*wet+.67*rough+smoothstep(9.,48.,dist);
     float3 mirror;
     if(crossing>.5&&_HFViews.y>.5){
@@ -47,7 +49,7 @@ float3 wetAsphalt(float3 c,float3 p,float3 E,float2 screen,float wet,float dist,
     glaze*=lerp(.595,1.,shore)*(1.-.51*stripe);
     c=lerp(c,mirror*float3(.952,.98,1.017),glaze);
     c+=.092*abs(ripple.x+ripple.y)*wet;
-    return c;
+    return treadSheen(c,tread);
 }
 // Soft local spill from the fluorescent tubes and street lamps.
 // Coordinates follow the same facade pitch and grade as HFStreet.cs.

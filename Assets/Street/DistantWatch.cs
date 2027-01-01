@@ -55,6 +55,39 @@ public partial class Walk {
     float distantLean,unfold,unfoldTime;
     FloorStrip distantDeck;
 
+    // These two yards are level with the lane. The occupant curls below
+    // the coping instead of walking through it or using a window cutout.
+    bool BehindParapet(V p){
+        if(!AlignedDepth)return false;
+        V towards=Direction(eye.transform.position-p),right=V.Cross(V.up,towards);
+        for(int j=-1;j<=1;j++){
+            V probe=p+right*(.26f*j);
+            if(InSight(probe+V.up*.52f)||InSight(probe+towards*.41f+V.up*.65f))return false;
+        }
+        return true;
+    }
+    bool TryMateraParapet(){
+        if(!InMatera||!AlignedDepth||lastPlace=="parapet"||intent!=Intent.Observe)return false;
+        foreach(var s in haunts[World]){
+            if(s.place!="parapet"||!CanReach(s))continue;
+            V towards=Direction(eye.transform.position-s.foot);
+            float range=Flat(eye.transform.position-s.foot).magnitude;
+            if(range<6.5f||range>19||Abs(s.foot.x)<3.8f)continue;
+            // At a shallow viewing angle move along the real strip of
+            // paving so the outside end of the wall still hides the feet.
+            for(int j=0;j<=6;j++){
+                V p=s.foot-V.forward*(.18f*j*Sign(towards.z));
+                if(!DeckPoint(Ground,s,ref p))continue;
+                V mask=p+V.up*1.28f+towards*.4f;
+                V uv=eye.WorldToViewportPoint(mask);
+                if(uv.z<4||uv.x<.1f||uv.x>.9f||uv.y<.15f||uv.y>.85f)continue;
+                if(!BehindParapet(p)||Exposed(mask,.12f)<4||!Unoccupied(p,.42f))continue;
+                EnterDistant(s,Ground,p,p,0);
+                return true;
+            }
+        }
+        return false;
+    }
     bool TryFarDeck(){
         if(!AlignedDepth||!Snapshot)return false;
         var choices=haunts[World];
@@ -119,6 +152,11 @@ public partial class Walk {
         a.tilt=.08f;a.turn=.16f;a.cant=unfold*(overParapet?personalTilt*21:-distantLean*31);
         a.duck=overParapet?Lerp(.99f,.043f,unfold):.18f;
         a.fold=overParapet?Lerp(.92f,.035f,unfold):.154f;
+        if(visitor.place=="parapet"){
+            a.crawl=1-Ease(.05f,.83f,unfold);
+            a.fold=Lerp(.68f,.29f,unfold);
+            a.duck=Lerp(.98f,.76f,unfold);
+        }
         a.stare=.78f+.22f*unfold;
         a.lateral=distantLean*(chapter==Beat.Leave?-1:1);
         a.creep=creepBlend;a.phase=paceLength*PI/.465f;
@@ -135,7 +173,7 @@ public partial class Walk {
         return true;
     }
     void RetractDistant(float dt){
-        if(Outside(visitor)||unfold<=0&&AlignedDepth&&(overParapet?LowCover(visitor.foot):Screened(visitor.foot))){
+        if(Outside(visitor)||unfold<=0&&AlignedDepth&&(visitor.place=="parapet"?BehindParapet(visitor.foot):overParapet?LowCover(visitor.foot):Screened(visitor.foot))){
             NoteLocation();VeilWait(RestFromVisit());return;
         }
         // If traffic has exposed the original hiding spot, stay on the
@@ -147,6 +185,7 @@ public partial class Walk {
     }
     bool TryVista(){
         if(!AlignedDepth||Refuge(World)||afterTravel>0||quiet<Grace||Guarded)return false;
+        if(InMatera&&TryMateraParapet())return true;
         bool moved=Flat(transform.position-start).sqrMagnitude>12;
         bool farBefore=lastMap==World&&Flat(lastFoot-firstEye).sqrMagnitude>farRange*farRange;
         float chance=noticed==0?.76f:band<=1?.58f:MayHunt?.225f:.44f;

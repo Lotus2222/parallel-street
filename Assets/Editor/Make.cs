@@ -30,7 +30,7 @@ public static partial class BuildLane
         occluders.Clear();shaping=false;
         triangles=0;mat=Surface("Summer");
         var afternoon=new GameObject("A   Afternoon");
-        var terrace=new GameObject("B   Concrete terraces");
+        var terrace=new GameObject("B   Spore City");
         var dusk=new GameObject("C   Evening broadcast");
         var rain=new GameObject("D   Night ferry");
         var patio=new GameObject("E   Calle de la jacaranda");
@@ -40,12 +40,12 @@ public static partial class BuildLane
         var rime=new GameObject("I   Winter basin");
         Lane(afternoon.transform);City(afternoon.transform);
         var hills=GameObject.Find("06   Ridge and trees");
-        Terraces(terrace.transform);ValleyEstate(terrace.transform);
+        Trio.Spore.Build(terrace);
         Evening(dusk.transform);
         DayBank(afternoon.transform,false);
-        DayBank(terrace.transform,true);
+
         Overlook(afternoon.transform,1);
-        Overlook(terrace.transform,2);
+
         Overlook(dusk.transform,3);
         Rainport(rain.transform);
         JacarandaLane(patio.transform);
@@ -109,6 +109,7 @@ public static partial class BuildLane
         walk.eye=cam;walk.afternoon=afternoon;walk.terrace=terrace;walk.dusk=dusk;
         walk.rain=rain;walk.hills=hills;walk.patio=patio;walk.steam=steam;walk.orbit=orbit;walk.aero=aero;walk.rime=rime;
         walk.baroque=baroque;walk.deco=deco;walk.bauhaus=bauhaus;walk.undertow=undertow;
+        BindSpore(walk);
         PlayerSettings.companyName="Yard";
         PlayerSettings.productName="Parallel Street - 26";
         PlayerSettings.fullScreenMode=FullScreenMode.Windowed;PlayerSettings.defaultScreenWidth=1440;
@@ -137,7 +138,12 @@ public static partial class BuildLane
             if(r.sharedMaterial==mat)r.sharedMaterial=walk.dinamoSkin;
     }
     static void BindNewStreets(Walk walk){
-        if(walk.additions.Length>StreetIndex.Bharata-StreetIndex.FirstExtra)BindBharata(walk);
+        if(walk.additions.Length>0)BindPlain(walk);
+        if(walk.additions.Length>StreetIndex.Pomegranate-StreetIndex.FirstExtra)BindNar(walk);
+        if(walk.additions.Length>StreetIndex.Bastion-StreetIndex.FirstExtra)BindFort(walk);
+        if(walk.additions.Length>StreetIndex.Gorge-StreetIndex.FirstExtra)BindGorge(walk);
+        if(walk.additions.Length>StreetIndex.Arles-StreetIndex.FirstExtra)BindArles(walk);
+        if(walk.additions.Length>StreetIndex.Matera-StreetIndex.FirstExtra)BindMatera(walk);
         if(walk.additions.Length>StreetIndex.Expressionism-StreetIndex.FirstExtra)BindExpressionism(walk);
         if(walk.additions.Length>StreetIndex.Sunrise-StreetIndex.FirstExtra)BindSunrise(walk);
         BindDinamo(walk);

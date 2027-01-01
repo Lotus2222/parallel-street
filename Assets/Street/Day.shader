@@ -9,7 +9,7 @@ Shader "Lane/Day"{
    #pragma fragment frag
    #pragma target 3.0
    #include "Dawn.cginc"
-   float _Season;
+   float _Season,_SporeCity,_BloomVeil;
    float3 _Haze,_High;
    float _Undertow,_LaneDusk, _TerraceLight, _Rainport, _Jacaranda, _Clockhaven, _Orbit, _Rime, _Trio;
    struct v2f {float4 pos:SV_POSITION;float3 dir:TEXCOORD0;};
@@ -34,15 +34,71 @@ Shader "Lane/Day"{
    #include "FellSky.cginc"
    #include "ShowerSky.cginc"
    #include "WoodcutSky.cginc"
-   #include "BharataSky.cginc"
+   #include "GorgeSky.cginc"
+   #include "ArlesSky.cginc"
    #include "RidgeSky.cginc"
    float4 frag(v2f i):SV_Target{
     float3 v=normalize(i.dir);
     float sun=pow(saturate(dot(v,normalize(float3(.73,1,.51)))),6);
     float up=max(v.y,0);
+    if(_SporeCity>.5){
+     float3 c=lerp(float3(.91,.94,.76),float3(.18,.70,.72),sqrt(up));
+     float r=cloud(v.xz/(up+.19)*1.42); c+=.38*(r-.39);
+     c+=.58*float3(1,.88,.56)*pow(saturate(dot(v,normalize(float3(.61,1,-.34)))),12);
+     return float4(lerp(c,lerp(float3(.99,.65,.29),float3(.1,.8,.87),smoothstep(.18,.72,r)),_BloomVeil),1);}
     if(_Undertow>.5)return float4(overhead(v,up),1.);
+    if(abs(_Season-1.)<.25){
+     // Coal smoke over the plain against the low light of the furnaces.
+     float2 p=v.xz/(up+.155)*float2(1.43,3.2)+float2(_Time.y*.002,3.);
+     float overcast=cloud(p);
+     float plume=exp2(-3.7*length(v-float3(.309,.067,.946)));
+     float3 c=lerp(_High,_Haze,exp2(-9*up));
+     c+=float3(.032,.037,.048)*(overcast-.46)*1.85;
+     c+=float3(.174,.085,.028)*plume*exp2(-up*6.)*(.48+overcast);
+     // A cold patch of thinner cloud behind the village relay.
+     float town=exp2(-5.2*length(v-normalize(float3(-1.,.25,.075))));
+     float scud=cloud(1.48*p.yx+overcast*.93);
+     float3 veil=float3(.254,.252,.228)*town*(.52+.8*scud+.36*overcast);
+     c+=veil+float3(.054,.031,.013)*exp2(-up*8.)*saturate(-v.x);
+     // Keep a thin band of haze behind the skyline. The moon and stars retain their own intensities.
+     c*=lerp(.86,.70,smoothstep(.015,.36,up));
+     float3 lunar=normalize(float3(-1.,.604,-.38));
+     float radius=length(v-lunar);
+     float dark=length(v-normalize(lunar+float3(.002,.005,.0018)));
+     float crescent=(1.-smoothstep(.007,.0085,radius))*smoothstep(.0071,.0085,dark);
+     c+=float3(.83,.72,.48)*(crescent+.34*exp2(-143.*radius)+.085*exp2(-24.*radius));
+     float2 grid=v.xz/(1.+up)*127.;
+     float m=h(floor(grid));
+     c+=.45*smoothstep(.991,1.,m)*(1.-smoothstep(.02,.083,length(frac(grid)-.5)))
+         *smoothstep(.13,.67,up)*(1.-smoothstep(.37,.61,overcast));
+     return float4(c+.003*(h(i.pos.xy)-.5),1.);
+    }
+    if(abs(_Season-23.)<.25){
+     // Last light in the Gravina. A low layer of thin cloud catches a
+     // little of the light from town, leaving the higher vault clear.
+     float west=saturate(.54+.46*dot(v,normalize(float3(.32,.09,1.))));
+     float2 q=v.xz/(up+.29)*float2(1.34,3.98)+float2(2.91-_Time.y*.0012,8.33);
+     float sheet=cloud(q);
+     float wisp=cloud(q*float2(1.26,2.7)+.34*sheet);
+     float layer=smoothstep(.34,.72,.65*sheet+.35*wisp)*smoothstep(.012,.15,up)*(1.-smoothstep(.25,.64,up));
+     float3 sky=lerp(float3(.142,.263,.646),_High,pow(smoothstep(.01,1.07,up),.79));
+     sky+=float3(.066,.081,.122)*west*exp(-abs(up-.17)*3.3);
+     sky+=float3(.019,.007,.004)*west*exp(-up*9.);
+     sky=lerp(sky,float3(.166,.234,.519)+.096*(sheet-.5),.178*layer);
+     // A stereographic projection keeps the stars fixed through a full turn.
+     float2 cells=v.xz/(1.+up)*126.;
+     float2 cell=floor(cells);
+     float mag=h(cell);
+     float2 offset=.24+.52*float2(h(cell+9.73),h(cell-15.32));
+     float distanceToStar=length(frac(cells)-offset);
+     float core=1.-smoothstep(.016,.105,distanceToStar);
+     float stars=smoothstep(.985,1.,mag)*core*smoothstep(.19,.61,up)*(1.-layer);
+     sky+=float3(.51,.55,.59)*stars;
+     return float4(sky+(h(i.pos.xy)-.5)*.004,1.);
+    }
     if(abs(_Season-19.)<.25)return float4(ridgeSky(v),1.);
-    if(abs(_Season-21.)<.25)return float4(bharataSky(v),1.);
+    if(abs(_Season-21.)<.25)return float4(gorgeSky(v),1.);
+    if(abs(_Season-22.)<.25)return float4(arlesSky(v),1.);
     if(abs(_Season-20.)<.25)return float4(woodcutSky(v),1.);
     if(abs(_Season-18.)<.25)return float4(showerSky(v),1.);
     if(abs(_Season-13.)<.25){
@@ -109,21 +165,22 @@ Shader "Lane/Day"{
     if(_Season>9.5)return float4(lerp(float3(.03,.047,.054),_Haze,saturate(.56+.38*v.y)),1.);
     if(_Season>.5){
      int s=(int)(_Season+.2);
-     float2 q=v.xz/(up+.115)*float2(s==2?.77:1.68,s==1?6.9:s==8?1.91:3.31)+s*24.19;
+     float2 q=v.xz/(up+.115)*float2(1.68,s==1?6.9:s==8?1.91:3.31)+s*24.19;
      q.x+=_Time.y*(s==4?.016:.003);
      float a=cloud(q),b=cloud(q+.084);
      float3 sky=lerp(_Haze,_High,1.-exp(-up*3.4));
      float c=smoothstep(s==4?.27:.455,s==4?.74:.64,a);
      float3 vapor=s==4?float3(.79,.84,.85):s==8?float3(.84,.87,.7):float3(1.,.955,.864);
      sky=lerp(sky,vapor*(.79+.24*saturate(.56+4.*(a-b))),c*smoothstep(.008,.112,up));
-     float sunDist=distance(v,normalize(float3(s==2?.18:-.14,s==2?.295:.22,1.)));
      if(s==2){
-       float r=.137;
-       sky+=float3(.153,.11,.086)*exp(-sunDist*4.);
-       sky=lerp(sky,float3(1.,.948,.788),1.-smoothstep(r,r+.002,sunDist));
-       float2 st=v.xz/(up+.35)*154.;
-       sky+=.68*step(.989,h(floor(st)))*(1.-smoothstep(.02,.236,length(frac(st)-.5)))*smoothstep(.3,.67,up);
+       float l=saturate(dot(v,normalize(float3(-.64,.93,-.79))));
+       float2 hq=v.xz/(up+.217)*float2(1.64,2.81)+18.67;
+       float waft=cloud(hq+float2(.0018*_Time.y,0.));
+       sky=lerp(float3(.813,.819,.717),float3(.414,.509,.531),1.-exp(-up*2.4));
+       sky=lerp(sky,float3(.889,.871,.761),smoothstep(.393,.813,waft+.082*a)*.61);
+       sky+=float3(.251,.211,.118)*pow(l,8.);
      }
+     float sunDist=distance(v,normalize(float3(-.14,.22,1.)));
      if(s==9){
        float light=pow(saturate(dot(v,normalize(float3(.37,.78,1.)))),8.);
        float overcast=smoothstep(.30,.628,a+.127*(cloud(q*.47)-.45));
@@ -134,7 +191,14 @@ Shader "Lane/Day"{
        sky+=float3(.35,.302,.177)*bloom;
        sky+=float3(.063,.072,.047)*pow(saturate(1.-abs(v.y-.27)),5.);
      }
-     if(s==1||s==8)sky+=float3(.39,.26,.079)*exp(-3.*sunDist);
+     if(s==8){
+       float sun=pow(saturate(dot(v,normalize(float3(-.476,.86,-.627)))),9.);
+       float veil=cloud(v.xz/(up+.14)*float2(1.,5.7)+_Time.y*.00091+11.2);
+       sky=lerp(float3(.997,.9,.755),float3(.229,.533,.758),1.-exp(-up*4.24));
+       sky=lerp(sky,float3(.985,.967,.921),.47*smoothstep(.507,.814,.79*veil+.21*a)*smoothstep(.04,.249,up));
+       sky+=float3(.516,.388,.209)*sun;
+     }
+     if(s==1)sky+=float3(.39,.26,.079)*exp(-3.*sunDist);
      return float4(sky+.006*(h(i.pos.xy)-.5),1.);
     }
     if(_Trio>.5){

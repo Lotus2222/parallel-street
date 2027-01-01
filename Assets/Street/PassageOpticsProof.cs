@@ -26,14 +26,15 @@ public partial class Walk {
             Debug.Log($"OPTICS FRAME {file} slot={World} phase={CrossingFraction:F3} wet={wrist.Moisture:F3} film={wrist.Monochrome:F3}");
         }
         void Swipe(int sign,string name){
-            DirectTravel(2);Step(.016f);ToggleWrist();Wait(.29f);
+            DirectTravel(StreetIndex.Spore);Step(.016f);ToggleWrist();Wait(.29f);
             int tapsBefore=sound.SwipeCount;
             Step(.016f,sign);Wait(.27f);View(name+"Begin");
             float first=wrist.GlassY,row=wrist.Dial;
             Wait(.17f);View(name+"End");
             float dy=wrist.GlassY-first,rows=wrist.Dial-row;
             Debug.Log($"OPTICS SWIPE {name} glass={dy:F3} rows={rows:F3}");
-            Check(sign*dy>.4f&&sign*rows>.2f&&preview==2+sign&&sound.SwipeCount==tapsBefore+1,name+" drag follows labels");
+            int expected=sign<0?StreetIndex.Matera:1;
+            Check(sign*dy>.4f&&sign*rows>.2f&&preview==expected&&sound.SwipeCount==tapsBefore+1,name+" drag follows labels");
         }
         Swipe(-1,"Q");Swipe(1,"E");yield return null;
         DirectTravel(StreetIndex.Portico);Step(.016f);
@@ -76,7 +77,7 @@ public partial class Walk {
         Place(start,angle.y,angle.x);passageProof=true;
         Step(.016f);Wait(.24f);Step(.016f,0,true);Wait(.16f);View("Before");
         Check(keys.Count==1&&World==1&&departingView==null,"pending stroke keeps street live");
-        Wait(.06f);View("Contact");Check(World==2&&departingView!=null,"contact opens passage");
+        Wait(.06f);View("Contact");Check(World==3&&departingView!=null,"contact opens passage");
         Wait(.17f);View("Far");
         Wait(.145f);View("Open");
         Wait(.145f);View("Middle");
@@ -108,7 +109,7 @@ public partial class Walk {
         Wait(.165f);View("Finish");
         Wait(.235f);View("After");
         Check(wrist.SplitAmount==0,"no afterimage on arrival");
-        Check(departingView==null&&carry==null&&World==2,"both live layers released");
+        Check(departingView==null&&carry==null&&World==3,"both live layers released");
         yield return null;
         DirectTravel(StreetIndex.Paris);Wait(.49f);View("ToPrint");
         Wait(.72f);View("PrintEnd");Check(wrist.Monochrome>.999f,"colour drains with channel");
@@ -174,7 +175,7 @@ public partial class Walk {
             yield return null;
         }
         Debug.Log($"OPTICS CONTINUOUS frames={crossingFrames} yaw={yaw-angle.y:F2} distance={Vector3.Distance(origin,transform.position):F2}");
-        Check(World==2&&crossingFrames>=64&&crossingFrames<=67&&transform.position.z>origin.z+1&&
+        Check(World==3&&crossingFrames>=64&&crossingFrames<=67&&transform.position.z>origin.z+1&&
             departingView==null&&carry==null,"running turn through full passage after returning");
         // Let the final light probes, submitted cameras and async readbacks retire.
         for(int i=0;i<4;i++)yield return null;

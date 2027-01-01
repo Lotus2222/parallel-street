@@ -6,7 +6,7 @@ using Q=UnityEngine.Quaternion;
 using static UnityEngine.Mathf;
 
 // A skinned, world-scale puppet. Bind position is in metres, with +Z facing
-// out of the mask. No face camera operation or texture atlas is used.
+// out of the mask. The imported and procedural skins share one skeleton.
 public sealed partial class HollowBody {
     public readonly Transform root;
     public readonly Material skin;
@@ -126,14 +126,22 @@ public sealed partial class HollowBody {
         pelvis=Bone("Sacrum",Y(1.045f));spine=Bone("Spine",Y(1.224f),pelvis);
         ribs=Bone("Thorax",Y(1.486f),spine);neck=Bone("Bellows",P(0,1.762f,.051f),ribs);
         skull=Bone("Blind carapace",H,neck);jaw=Bone("Lower plate",H+P(0,-.026f,-.043f),skull);
-        Core();Mantle();Shell();
-        for(int a=0;a<2;a++)Side(a,2*a-1);
+        var sculpt=Resources.Load<Mesh>("Earth1/Bellows");
+        var bindings=Resources.Load<TextAsset>("Earth1/BellowsWeights");
+        bool packaged=sculpt&&bindings&&bindings.bytes.Length==4*sculpt.vertexCount;
+        if(!packaged){Core();Mantle();Shell();}
+        for(int a=0;a<2;a++)Side(a,2*a-1,packaged);
         var bind=new Matrix4x4[joints.Count];
         for(int j=0;j<bind.Length;j++)bind[j]=joints[j].worldToLocalMatrix*root.localToWorldMatrix;
-        mesh=new Mesh{name="Bellows • stitched shell and tendons",indexFormat=IndexFormat.UInt32};
-        mesh.SetVertices(vertices);mesh.SetColors(ink);mesh.SetUVs(1,vertices);
-        mesh.SetTriangles(index,0);mesh.boneWeights=weights.ToArray();mesh.bindposes=bind;
-        mesh.RecalculateNormals();mesh.RecalculateBounds();
+        if(packaged)mesh=EarthOneSkin(sculpt,bindings);
+        else{
+            Debug.LogWarning("Bellows package missing or mismatched. Using the procedural skin.");
+            mesh=new Mesh{name="Bellows • stitched shell and tendons",indexFormat=IndexFormat.UInt32};
+            mesh.SetVertices(vertices);mesh.SetColors(ink);mesh.SetUVs(1,vertices);
+            mesh.SetTriangles(index,0);mesh.boneWeights=weights.ToArray();
+            mesh.RecalculateNormals();mesh.RecalculateBounds();
+        }
+        mesh.bindposes=bind;
         surface=root.gameObject.AddComponent<SkinnedMeshRenderer>();surface.sharedMaterial=skin;
         surface.sharedMesh=mesh;surface.bones=joints.ToArray();surface.rootBone=root;
         surface.quality=SkinQuality.Bone2;surface.allowOcclusionWhenDynamic=false;

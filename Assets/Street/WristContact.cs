@@ -9,6 +9,11 @@ internal sealed partial class WristRig {
     float indexReach;
     V expectedKnuckle;
     internal float modelContact=>V.Distance(world[right+7].MultiplyPoint3x4(V.zero),expectedKnuckle);
+    // Centimetres between the skinned index pad and its point on the
+    // curved blade. Sample while the inspection grip is settled.
+    internal float TriggerPadGap=>V.Distance(
+        skin[right+6].MultiplyPoint3x4(Pt(16.32681f,-3.77381f,-1.17585f)),
+        skin[A.Slot+A.Trigger].MultiplyPoint3x4(Pt(-.29972f,-3.44771f,-3.25250f)));
     // The back strap, magazine walls and movable slide have separate
     // coordinate systems. Contact goals are measured in centimetres.
     struct GripPath {
@@ -160,13 +165,23 @@ internal sealed partial class WristRig {
         float u=arm.move;
         float up=arm.action==Manipulation.Join&&u>0?1:0;
         float gather=up*Ease(0,.24f,u)*(1-Ease(.47f,.68f,u));
-        float reach=up*Ease(.45f,.657f,u)*(1-Ease(.81f,.984f,u));
-        float retract=up*Ease(.661f,.769f,u)*(1-Ease(.792f,.966f,u));
+        float rack=arm.SeatOnly?0:up;
+        float reach=rack*Ease(.45f,.657f,u)*(1-Ease(.81f,.984f,u));
+        float retract=rack*Ease(.661f,.769f,u)*(1-Ease(.792f,.966f,u));
         float seat=up*Ease(.294f,.446f,u)*(1-Ease(.468f,.567f,u));
         float spring=Ease(0,.052f,arm.fired)*(1-Ease(.055f,.264f,arm.fired));
         float advance=SmoothStep(0,1,arm.aim);
         V shoulder=Pt(side*(18.8f-2.8f*advance),-19.2f+3.7f*advance,53.8f-4.3f*advance);
         V pole=Pt(side*((main?.34f:.52f)-.14f*advance),-1,-.18f);
+        // Follow the reaching hand with the shoulder. Keeping it fixed
+        // locks the elbow straight at the rim and exposes the sleeve end.
+        float lean=0;
+        if(main&&arm.reach!=null){
+            lean=arm.reach.lifting?Ease(.03f,.29f,u)*(1-Ease(.50f,.906f,u)):
+                Ease(.083f,.35f,u)*(1-Ease(.723f,.977f,u));
+            shoulder+=Pt(1.2f,-3.6f,-18.3f)*lean;
+            pole.x+=.14f*lean;
+        }
         if(main){
             shoulder+=Pt(1.5f*gather-4.3f*reach,1.3f*gather+1.8f*reach,3.4f*gather-3.15f*reach+1.2f*spring);
             pole+=Pt(.63f*gather-.27f*reach,.12f*seat-.24f*reach,.1f*spring);
@@ -222,6 +237,19 @@ internal sealed partial class WristRig {
             Digit(root+4+j*3,path,heel,cup,top);
         }
     }
+    // A straight blend from the frame to the blade cuts through the bow.
+    // Swing the knuckle out first, curl the tip around the front edge,
+    // then settle the pad on the stationary blade. Leave by the same path.
+    void ExamineIndex(float u){
+        int k=right+4;
+        float t=Min(u,1-u);
+        float clear=Ease(.032f,.10f,t),enter=Ease(.123f,.222f,t);
+        float bend=Ease(.044f,.154f,t),settle=Ease(.148f,.222f,t);
+        Q knuckle=Q.AngleAxis(Lerp(-9,14,enter),V.up)*Q.AngleAxis(-.2f,V.forward);
+        contactPose[k].rot=Q.Slerp(contactPose[k].rot,knuckle,clear);
+        contactPose[k+1].rot=Q.Slerp(contactPose[k+1].rot,Q.AngleAxis(Lerp(71,64.84f,settle),V.up),bend);
+        contactPose[k+2].rot=Q.Slerp(contactPose[k+2].rot,Q.AngleAxis(Lerp(28,29.2f,settle),V.up),bend);
+    }
     void SolveContacts(V p,Q q,V mp,Q mq,float back,bool mag,bool join,float u,float aim){
         V palm=p+q*Pt(0,-6.49f,1.24f);
         Q rake=q*A.Cant;
@@ -229,6 +257,7 @@ internal sealed partial class WristRig {
         V rightHeel=mag?Pt(1.65f,-.48f,7.48f):Pt(.75f,-.72f,7.46f);
         expectedKnuckle=palm+rake*Pt(3.33f,.40f,-1.57f);
         SolveHand(true,mag?p+q*Pt(0,-6.86f,0):palm,mag?q:rake*Q.AngleAxis(1.4f,V.forward)*Q.AngleAxis(11.8f,V.right),rightHeel,mag?8.6f:13.9f,mag?1:0,0,touch);
+        if(!mag&&arm.action==Manipulation.Examine)ExamineIndex(u);
         if(support<.0001f)return;
         if(!join){
             SolveHand(false,palm,rake,Pt(4.18f,-1.64f,5.41f),.91f,0,0,0);return;
@@ -242,6 +271,17 @@ internal sealed partial class WristRig {
         V magHeel=Pt(2.16f,-.62f,7.59f),guardHeel=Pt(4.18f,-1.64f,5.41f);
         V Wrist(V h)=>Pt(-h.x,h.y,h.z);
         V start=onMag+mq*Wrist(magHeel);
+        if(arm.SeatOnly){
+            // Clear the base plate, then cup the grip without reaching for the slide.
+            float wrapEmpty=Ease(.522f,.68f,u);
+            V emptyHeel=V.Lerp(magHeel,guardHeel,wrapEmpty);
+            V guard=Pt(0,-6.49f,1.24f)+A.Cant*Wrist(guardHeel);
+            V path=Swing(start,start+Pt(-1,-6.4f,.04f),Pt(-12,-11.5f,7.8f),guard,
+                Ease(.452f,AssemblyBeat.EmptyEnd,u));
+            SolveHand(false,p+q*(path-mq*Wrist(emptyHeel)),q*mq,emptyHeel,
+                Lerp(5.8f,.91f,wrapEmpty),1-wrapEmpty,0,0);
+            return;
+        }
         V grip=Pt(-7.38f,-8.79f,9.31f+(u<AssemblyBeat.LetGo?back:1)*3.55f);
         V outside=Pt(-12.1f,-15,9.8f),tangent=Pt(-2,5.9f,.21f);
         float t=Ease(.452f,AssemblyBeat.Grasp,u);
@@ -295,12 +335,32 @@ internal sealed partial class WristRig {
     void GripJoint(int index,ref Pose a){
         bool r=index>=right;
         // Keep the wrists below the lens during the off-screen handoff.
-        if(index==0)a.pos.y-=grab*14.5f;
+        if(index==0){
+            float free=Ease(.06f,.77f,arm.key);
+            float cleared=arm.reach!=null&&!arm.reach.lifting?1-Ease(.09f,.38f,arm.move):1;
+            a.pos.y-=grab*14.5f*(1-free)*cleared;
+            // Hold the button to the left of the object until the two
+            // streets have parted, leaving the falling silhouette visible.
+            a.pos.x-=6.5f*Max(free,1-Ease(.11f,.53f,releaseAge))*Clamp(eye.aspect/1.71f,.55f,1);
+        }
+        if(r&&releaseAge<.41f&&grab<=0&&index-right<=18){
+            // The fingertips let go first. Let the empty hand recoil away
+            // from the object before it returns to the normal gait.
+            float u=Ease(0,.32f,releaseAge);
+            float open=Ease(0,.138f+(index-right)*.002f,releaseAge);
+            var held=contactPose[index];
+            if(index==right)held.pos+=Pt(6.8f*u,-2.1f*u,2.3f*u);
+            a=Pose.Mix(held,a,index-right<4?Ease(.047f,.41f,releaseAge):open);
+            return;
+        }
         if((index==0||index==right)&&arm.pass&&arm.action==Manipulation.Join)
             a.pos.y-=(1-grab)*18;
         float f=r?grab:support;
         if(f<=0||(r?index-right:index)>18)return;
         a=Pose.Mix(a,contactPose[index],f);
-        if(index==0)a.pos+=Pt(-6.7f,-.82f,1.54f)*Sin(f*PI);
+        if(index==0){
+            V arc=arm.reach!=null&&!arm.reach.lifting?Pt(-3.2f,3.6f,-.58f):Pt(-6.7f,-.82f,1.54f);
+            a.pos+=arc*Sin(f*PI);
+        }
     }
 }

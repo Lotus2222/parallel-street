@@ -58,13 +58,16 @@ public static partial class BuildLane
                 for(int j=-5;j<=5;j++){
                     float x=j*18,z=117;
                     B(x-9,6,z,1.764f,13,5.56f,0xffc9bb,wall);
-                    ArcBand(At(x,12,z),9,10.6f,1.83f,5.48f,0xffc9bb,wall);
+                    BathArch(At(x,12,z),9,10.6f,1.83f,5.48f,0xffc9bb,wall);
                     if(j%2==0)Pod(At(x,10,z),4.57f,4.57f,4.57f,0xffdd95,181,22);
                 }
-                for(int j=0;j<27;j++)B(-24+j*1.231f,1+j*.713f,86,1.36f,.716f,6.63f,paper,wall);
-                B(9.27f,20.073f,86,4.584f,.478f,6.87f,paper,wall);
-                B(8.48f,25.36f,86,6.11f,10.31f,.73f,paper,wall);
-                B(8.48f,25.28f,85.52f,5.04f,9.61f,.361f,0xffe697,glow);
+                for(int j=0;j<27;j++)B(-24+j*1.231f,1+j*.713f,86,1.231f,.796f,6.63f,paper,wall);
+                const float landing=8.6215f+3.365f;
+                B(landing,19.951f,86,6.73f,.722f,6.87f,paper,wall);
+                B(landing,25.46f,86,6.11f,10.31f,.73f,paper,wall);
+                B(landing,25.38f,85.52f,5.04f,9.61f,.361f,0xffe697,glow);
+                BathClock(At(landing,26.57f,85.365f),2.01f,-1);
+                Pod(At(landing+1.73f,23.468f,85.215f),.331f,.331f,.332f,0xbe6a77,brass,14);
                 return;
             }
             if(i==3){

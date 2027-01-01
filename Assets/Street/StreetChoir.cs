@@ -53,7 +53,7 @@ public partial class SummerSound {
         Emitter Neon(float x,float z)=>new Emitter(x,z,3.25f,Hit.Wire,Hit.Rattle,Hit.Slats);
         Emitter Bell(float x,float z,float y)=>new Emitter(x,z,y,Hit.Chime,Hit.Copper,Hit.Cluster);
         Set(1,Tree(-3.7f,-6),Door(3.72f,4),Loft(-4,12),Door(3.6f,23),Tree(4.3f,38),Tree(-4.9f,47));
-        Set(2,Loft(4,-6),Iron(-2.8f,10),Door(4,17),Drain(-3,29),Iron(4,41),Tree(-5,49));
+        Set(StreetIndex.Spore,Tree(4,-6),Tree(-2.8f,10),Door(4,17),Tree(-3,29),Tree(4,41),Tree(-5,49));
         Set(3,Loft(4,-9),Neon(-3,3),Iron(3,9),Loft(-4.8f,25),Iron(-3,33.5f),Rail(6,54));
         Set(4,Drain(3,-8),Door(-3,5.75f),Loft(3,14.8f),Door(-3,28.4f),Neon(3,39.8f),Pier(-3,55));
         Set(5,Door(-4,-4),Tree(3.7f,8),Loft(4.1f,16.8f),Tree(-3.6f,25),Door(-4,40.1f),Drain(3,48));
@@ -93,6 +93,11 @@ public partial class SummerSound {
             Bell(4,27.8f,4.8f),Bell(-4.39f,36.76f,3.46f),Bell(3,47,4.1f));
         Set(29,Door(-3,-6),Iron(-2.1f,6.7f),Loft(3,14.8f),Door(-3,22.6f),Loft(4,30),Tree(-3,38),Iron(2,48));
         Set(30,Door(-5,-9),Door(4.41f,3.5f),Loft(-4.8f,10.2f),Bell(3.4f,22.68f,4.3f),Loft(-5,30.5f),Tree(-3,39),Drain(2,48.6f),Pier(-4,55));
+        Set(StreetIndex.Arles,Loft(-4,-8),Door(4.3f,3.6f),Iron(-3.65f,10.8f),Loft(4,18.9f),
+            Door(-4,28.4f),Tree(4,36.8f),Loft(-4.3f,44.8f),Pier(4,54));
+        Set(StreetIndex.Matera,Loft(-4,-7),Door(3.6f,4.57f),Loft(-3.8f,11.2f),Iron(3.1f,15.3f),
+            Drain(-2.67f,24),Door(3.55f,32.4f),Loft(-4,38),new Emitter(-3.94f,44,2.1f,Hit.Gust,Hit.Scrape),
+            Bell(-8,63,8));
         Emitter Hatch(float x,float z)=>new Emitter(x,z,.25f,Hit.Stamp,Hit.Latch,Hit.Rattle);
     }
 

@@ -65,7 +65,7 @@ Shader "Lane/Contact"{
      float weight=1.-smoothstep(25.,44.,d);
      weight=max(weight,court*.88*(1.-smoothstep(55.,91.,d)));
      if(abs(_Season-19.)<.25)weight*=1.-smoothstep(17.,39.,d);
-     col*=1.-(abs(_Season-17.)<.25?.125:.73)*saturate(sum*.16)*weight;
+     col*=1.-(abs(_Season-17.)<.25?.125:abs(_Season-2.)<.25?.562:.73)*saturate(sum*.16)*weight;
     }
     float2 x=uv-.5;
     if(_Trio>.5){
@@ -137,11 +137,62 @@ Shader "Lane/Contact"{
      col=lerp(col,float3(.018,.015,.054),saturate(_FallMask*1.12));
     }
     // Portico keeps contact shading and travel transitions, with no image-space texture.
-    if(abs(_Season-21.)<.25)return float4(col,1.);
+    if(abs(_Season-1.)<.25){
+     float3 s=tex2D(_Veil,i.uv).rgb*.28+tex2D(_Halo,i.uv).rgb*.17;
+     return float4(col+s*(1.-col),1.);
+    }
+    if(abs(_Season-21.)<.25){
+        float grain=frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5;
+        float3 grade=(col-.337)*1.086+.346;
+        grade*=float3(.995,1.016,1.021)*(1.049-.302*dot(x,x));
+        return float4(grade+grain*.016,1.);
+    }
+    if(abs(_Season-22.)<.25)return float4(col,1.);
+    if(abs(_Season-23.)<.25){
+     // Keep the blue skyline clear. Only warm apertures and lanterns
+     // scatter through the two filtered scales of the street's light pass.
+     float3 glow=tex2D(_Veil,i.uv).rgb*.34+tex2D(_Halo,i.uv).rgb*.287;
+     float warmth=saturate((glow.r-glow.b)*16.);
+     col+=glow*float3(1.,.85,.61)*warmth*(1.-col)*lerp(.63,1.,smoothstep(6.,29.,d));
+     col*=1.012-.177*dot(x,x);
+     float grain=frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5;
+     return float4(col+.008*grain,1.);
+    }
     if(abs(_Season-20.)<.25)return float4(col,1.);
     if(abs(_Season-13.)<.25||abs(_Season-17.)<.25)return float4(col,1.);
     col*=1.016-.158*dot(x,x);
-    if(abs(_Season-19.)<.25){
+    if(abs(_Season-8.)<.25){
+     // Only distant surfaces shimmer. Near silhouettes stay on their own
+     // side of the depth discontinuity at the edge of the thermal layer.
+     float heat=smoothstep(45.,124.,d)*(1.-smoothstep(.04,.31,abs(uv.y-.426)));
+     float2 q=uv+heat*float2(.00053*sin(uv.y*347.+_Time.y*3.34+uv.x*42.),.00091*cos(uv.x*219.+_Time.y*3.94+uv.y*96.));
+     float keep=smoothstep(36.,74.,depth(q));
+     col=lerp(col,tex2D(_MainTex,q).rgb,heat*keep*.631);
+     col*=1.033-.154*dot(x,x);
+     col+=.017*(frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5);
+     return float4(col,1.);
+    }
+    if(abs(_Season-2.)<.25){
+     // A slight optical shoulder and dye spread, with the darkest
+     // silhouettes kept intact. Do not change the view or camera timing.
+     float2 px=abs(_MainTex_TexelSize.xy)*clamp(_ScreenParams.y/810.,.77,1.82);
+     float2 st=i.uv;
+     float3 soft=.25*(tex2D(_MainTex,st+px*float2(-.78,.53)).rgb+tex2D(_MainTex,st+px*float2(.63,.86)).rgb
+                        +tex2D(_MainTex,st+px*float2(.83,-.61)).rgb+tex2D(_MainTex,st+px*float2(-.52,-.89)).rgb);
+     col=lerp(col,soft,.372*(1.-saturate(_FallMask))*smoothstep(.011,.211,d));
+     float l=dot(col,float3(.269,.628,.103));
+     float red=smoothstep(.072,.29,col.r-max(col.g,col.b));
+     float3 grain=frac(float3(i.pos.xy,floor(_Time.y*18.))*.1031);
+     grain+=dot(grain,grain.yzx+31.71);
+     float n=frac((grain.x+grain.y)*grain.z)-.5;
+     float3 stock=lerp(float3(.016,.026,.036),float3(.002,.005,-.028),smoothstep(.035,.555,l));
+     stock+=float3(.053,.041,.002)*smoothstep(.57,.937,l);
+     float3 c=lerp(l.xxx,col,.65+.266*red)+stock;
+     c+=float3(-.001,.006,-.003)*sin(saturate(l)*3.14159);
+     c+=.007-.099*max(l-.48,0.)+.032*smoothstep(.075,.36,l);
+     c+=n*(.019+.042*saturate(4.*l*(1.-l)));
+     col=c;
+    }else if(abs(_Season-19.)<.25){
      float lum=dot(col,float3(.265,.638,.097));
      col=lerp(lum.xxx,col,1.036);
      col=lerp(col,col*col*(3.-2.*col),.307);
@@ -151,12 +202,16 @@ Shader "Lane/Contact"{
      float tooth=frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5;
      col+=.026*tooth;
     }else if(abs(_Season-18.)<.25){
+     // Sunshower. Shape density on luma, so the contrast curve cannot
+     // amplify red lacquer, green moss and their reflections a second time.
      float lum=dot(col,float3(.265,.638,.097));
-     col=lerp(lum.xxx,col,1.087);
-     col=lerp(col,col*col*(3.-2.*col),.196);
-     col+=float3(.012,.025,.032)*(1.-smoothstep(.03,.436,lum));
-     col+=float3(.031,.012,-.013)*smoothstep(.47,.972,lum);
-     col+=.016*(frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5);
+     float range=max(col.r,max(col.g,col.b))-min(col.r,min(col.g,col.b));
+     float chroma=.913-.118*smoothstep(.14,.51,range);
+     float print=lerp(lum,lum*lum*(3.-2.*lum),.145);
+     col=print+(col-lum)*chroma;
+     col+=float3(.010,.014,.018)*(1.-smoothstep(.02,.406,lum));
+     col+=float3(.012,.008,-.003)*smoothstep(.48,.918,lum);
+     col+=.012*(frac(52.982*frac(dot(floor(i.pos.xy),float2(.06711,.005837))))-.5);
     }else if(_Season>15.5){
      float density=dot(col,float3(.26,.65,.09));
      col=(col-.38)*1.049+.38;

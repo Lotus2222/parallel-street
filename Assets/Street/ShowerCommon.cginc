@@ -28,7 +28,9 @@ float3 ssBow(float3 sky,float3 ray,float dist){
     float second=smoothstep(.36,.97,sin(.118*_Time.y+.63));
     sky*=1.+sunlit*(.036-.092*smoothstep(41.7,43.2,ang))*(1.-smoothstep(49.21,51.6,ang));
     float3 light=exp(-outer*outer)+.32*second*exp(-inner*inner);
-    return lerp(sky,sky*.73+.502*light,.49*sunlit*saturate(1.5*max(light.x,max(light.y,light.z))));
+    // Smooth spectral shoulders keep the two bows translucent against bright cloud.
+    float band=saturate(1.34*max(light.x,max(light.y,light.z)));
+    return lerp(sky,sky*.812+.443*light,.453*sunlit*band);
 }
 #ifdef SS_SHADOW_MAP
 float4x4 _ShowerProject;

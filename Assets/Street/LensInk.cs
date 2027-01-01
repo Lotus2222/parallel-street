@@ -18,9 +18,9 @@ public partial class Walk {
     void LensEntry(bool hot){
         Rect r=Zone(lensButton);
         Glass(r,11,Tint(ivory,hot?.21f:.096f));
-        Knobs(r.x+22,r.center.y,amber,.93f);
-        Label(new Rect(r.x+43,r.y-1,95,r.height),"镜头与显示",16,ivory,TextAnchor.MiddleLeft,true);
-        Label(new Rect(r.x+134,r.y-1,33,r.height),"F2",14,amber,TextAnchor.MiddleCenter);
+        Knobs(r.x+26,r.center.y,amber,1.08f);
+        Label(new Rect(r.x+48,r.y-1,95,r.height),"视听设置",18,ivory,TextAnchor.MiddleLeft,true);
+        Label(new Rect(r.xMax-50,r.y-1,33,r.height),"F2",16,amber,TextAnchor.MiddleCenter);
     }
     void LensToggle(float end,float y,bool on,bool hot){
         Color rail=on?amber:Tint(ashText,hot?.42f:.25f);
@@ -63,13 +63,13 @@ public partial class Walk {
         string read=row==fovRow?value+"°":value+"%";
         Label(new Rect(552,y-20,90,40),read,18,focused?amber:ivory,TextAnchor.MiddleRight,true);
     }
-    static readonly string[] lensTitles={"舒适模式","垂直视野","鼠标灵敏度","行走起伏","右键变焦","强制镜头运动","中心圆点","灯光闪烁","垂直同步","帧率上限","持枪准星"};
+    static readonly string[] lensTitles={"舒适模式","垂直视野","鼠标灵敏度","行走起伏","右键变焦","强制镜头运动","中心圆点","灯光闪烁","垂直同步","帧率上限","枪声音量","持枪准星"};
     void LensRow(int id,int focused){
         Rect row=LensZone(id);
         float y=row.center.y;
         bool active=focused==id,disabled=id==capRow&&Lens.sync;
         if(active&&!disabled)Glass(row,10,Tint(ivory,.088f));
-        if(id!=dotRow&&id!=capRow)Fill(new Rect(row.x+13,row.yMax+1,row.width-26,1),Tint(ashText,.105f));
+        if(id!=dotRow&&id!=gunVolumeRow)Fill(new Rect(row.x+13,row.yMax+1,row.width-26,1),Tint(ashText,.105f));
         Label(new Rect(45,y-21,176,40),lensTitles[id-profileRow],19,disabled?Tint(ashText,.66f):ivory);
         if(IsRange(id)){DrawRange(id,y,active);return;}
         if(id==dotRow||id==syncRow||id==flickerRow){
@@ -153,7 +153,7 @@ public partial class Walk {
     }
     static readonly string[][] lensTips=System.Array.ConvertAll(new string[]{
         "两套设置分别保存，切换后仍可单独调整。\n舒适模式默认关闭行走起伏，减慢转向，\n让被抓和坠落时的镜头保持平稳。",
-        "角度越大，能看到的街景越宽。\n滚轮可以临时改变视野，按 R 回到起点时\n会恢复这里的角度。",
+        "角度越大，能看到的街景越宽。\n在街上滚动鼠标滚轮可临时调整视野。",
         "降低灵敏度，转身时画面移动得更慢。\n100% 对应游戏原来的转向速度。",
         "控制行走、奔跑时镜头的上下起伏。\n调到 0% 可完全关闭，脚步声照常保留。\n在 earth-156 行走时，镜头始终平稳。",
         "舒缓模式放慢变焦并减小放大倍数。\n关闭后，按住右键不会改变视野。",
@@ -162,6 +162,7 @@ public partial class Walk {
         "追猎后期，部分街灯和招牌会忽明忽暗。\n关闭后，供电始终稳定。舒适模式默认关闭。\n这个选项不影响追猎难度。",
         "让画面跟随屏幕刷新，减少转身时的画面撕裂。\n开启后，帧率上限跟随屏幕刷新率。\n实际帧率还取决于电脑性能。",
         "选择每秒最多渲染的画面数。\n关闭垂直同步后可调整，原来的上限会保留。",
+        "单独调节枪声，脚步和街景的音量保持不变。\n默认 125%，调到 100% 可恢复原来的音量。\n调到 0% 后，你仍可能因开枪而暴露位置。",
         "拿起手枪时自动显示，抬腕或放下枪时隐藏。\n移动到图形上预览，点击即可选用。\n空手时的中心圆点单独设置。"
     },tip=>tip.Split('\n'));
     void LensHelp(int row){
@@ -186,7 +187,7 @@ public partial class Walk {
         int hot=proof?-1:LensHit(Pointer);
         int focus=usingKeys?lensFocus:mouseDown>=0?mouseDown:hot;
         for(int i=0;i<3;i++)Line(33+9*i,51,24,-66,4,amber);
-        Label(new Rect(78,15,167,46),"镜头与显示",26,ivory,TextAnchor.MiddleLeft,true);
+        Label(new Rect(78,15,167,46),"视听设置",26,ivory,TextAnchor.MiddleLeft,true);
         Fill(new Rect(232,30,1,20),Tint(ashText,.44f));
         Label(new Rect(253,17,250,44),MenuSubtitle,17,ashText);
         int hz=RoundToInt((float)Screen.currentResolution.refreshRateRatio.value);
@@ -197,14 +198,13 @@ public partial class Walk {
         Label(new Rect(mode.x+68,mode.y,36,44),"F11",14,amber,TextAnchor.MiddleCenter);
         ShowProfile(focus);
         LensHeading(31,181,624,"镜头");
-        LensHeading(31,572,624,"显示");
-        for(int id=fovRow;id<=capRow;id++)LensRow(id,focus);
+        LensHeading(31,531,624,"显示与声音");
+        for(int id=fovRow;id<=gunVolumeRow;id++)LensRow(id,focus);
         LensSample(hot);LensHelp(focus);
         Fill(new Rect(30,785,1140,1),Tint(ashText,.23f));
         var reset=LensZone(resetLens);
-        if(hot==resetLens)Glass(reset,11,Tint(ivory,.13f));
-        Label(new Rect(reset.x+12,Footer,124,46),"恢复默认值",16,ivory);
-        Label(new Rect(reset.x+132,Footer,26,46),"R",14,amber,TextAnchor.MiddleCenter);
+        Glass(reset,11,Tint(ivory,hot==resetLens?.13f:.06f));
+        Label(reset,"恢复默认值",16,ivory,TextAnchor.MiddleCenter);
         Key(238,56,"↑ ↓","选择");Key(366,56,"← →","调整");Key(497,56,"空格","切换");
         Rect back=Zone(backButton),done=Zone(goButton);
         if(hot==backButton)Glass(back,10,Tint(ivory,.13f));

@@ -90,6 +90,30 @@ public static partial class BuildLane {
                     (.014f,a-.013f,b-.012f,.081f,0x2b6267,401));
                 PlainBox(p+V.forward*.023f,V.right*a,V.up*b,V.forward*.021f,tint,144);
                 B(p.x,p.y-b-.075f,p.z+.123f,.234f,.038f,.033f,0x68e6da,404);
+                // An eyebrow, set into the top casing, shades the glass without
+                // masking its sight line. A tiny brass lock at either end.
+                V brow=p+J*(b+.074f);
+                HarbourCase(brow,I,-K,true,
+                    (-.014f,a-.04f,.045f,.032f,blue,seam),
+                    (.006f,a-.025f,.204f,.086f,tea,glaze),
+                    (.031f,a-.03f,.217f,.094f,vermilion,dye),
+                    (.052f,a-.045f,.198f,.079f,milk,shell));
+                for(int s=-1;s<=1;s+=2){
+                    V bolt=brow+I*(s*(a-.179f))+J*.013f;
+                    Tube(bolt+K*.19f,bolt+K*.229f,.031f,blue,seam,10,-1,true);
+                    Tube(bolt+K*.224f,bolt+K*.236f,.018f,gold,dye,8,-1,true);
+                }
+            }
+
+            // An enamel relief of the tidal engine on the station and the skiff.
+            static void HarbourSeal(V p,float r){
+                V a=(I+J*.334f).normalized,b=V.Cross(K,a);
+                Arch(p,a,b,r,.113f*r,.112f*r,blue,seam,36,.23f,6.05f);
+                Arch(p,a,b,r*.819f,.071f*r,.118f*r,vermilion,dye,22,1.24f,5.85f);
+                Tube(p-K*.045f*r,p+K*.089f*r,.429f*r,gold,dye,24,.373f*r,true);
+                V moon=p+a*(r*.928f);
+                Tube(moon-K*.044f*r,moon+K*.082f*r,r*.121f,tea,glaze,14,-1,true);
+                Box(p+K*.094f*r,a*(r*.526f),b*(r*.039f),K*(r*.019f),blue,seam);
             }
 
             static void HarbourDoor(){
@@ -115,27 +139,30 @@ public static partial class BuildLane {
                 HarbourLens(new V(.762f,1.677f,1.419f),1.04f,1.472f,0x297386);
                 HarbourLens(new V(2.044f,1.677f,1.419f),1.04f,1.472f,0x327988);
 
-                V door=new V(-.931f,1.475f,1.417f);
+                // Keep the crown under the roof and the complete seal above the tread.
+                V door=new V(-.931f,1.56f,1.417f);
                 HarbourCase(door,x,y,false,
-                    (-.033f,.954f,1.365f,.747f,0x28525c,401),
-                    (.05f,.947f,1.364f,.745f,0xc0cabc,400),
-                    (.081f,.935f,1.347f,.735f,0x303e46,401),
-                    (.161f,.908f,1.332f,.704f,0xfff2ce,400),
-                    (.206f,.852f,1.293f,.673f,0xfffae7,400),
-                    (.214f,.802f,1.253f,.61f,0xf27943,402),
-                    (.201f,.772f,1.214f,.586f,0x294755,401),
-                    (.095f,.731f,1.192f,.555f,0x456367,401));
+                    (-.033f,.954f,1.28f,.747f,0x28525c,401),
+                    (.05f,.947f,1.279f,.745f,0xc0cabc,400),
+                    (.081f,.935f,1.262f,.735f,0x303e46,401),
+                    (.161f,.908f,1.247f,.704f,0xfff2ce,400),
+                    (.206f,.852f,1.208f,.673f,0xfffae7,400),
+                    (.214f,.802f,1.168f,.61f,0xf27943,402),
+                    (.201f,.772f,1.129f,.586f,0x294755,401),
+                    (.095f,.731f,1.107f,.555f,0x456367,401));
                 HarbourCase(door,x,y,true,
-                    (-.031f,.795f,1.257f,.541f,0x184655,401),
-                    (.107f,.768f,1.229f,.541f,0x286879,403));
+                    (-.031f,.795f,1.172f,.541f,0x184655,401),
+                    (.107f,.768f,1.144f,.541f,0x286879,403));
                 V Join(float dx,float dy)=>door+new V(dx,dy,.114f);
-                V[] seam={Join(.043f,-1.191f),Join(.043f,-.403f),Join(-.185f,-.143f),Join(-.185f,.499f),Join(.069f,.785f),Join(.069f,1.191f)};
-                for(int i=1;i<seam.Length;i++)Edge(seam[i-1],seam[i],.023f,0x153b4b,401,.029f);
+                V[] seam={Join(.043f,-1.11f),Join(.043f,-.403f),Join(-.185f,-.143f),Join(-.185f,.499f),Join(.069f,.785f),Join(.069f,1.11f)};
+                for(int i=1;i<seam.Length;i++)Tube(seam[i-1],seam[i],.014f,0x153b4b,401,8);
+                HarbourSeal(Join(.347f,.626f),.196f);
                 for(int s=-1;s<=1;s+=2){
                     float a=s*.421f;
                     V seat=Join(a,.224f);
-                    Tube(seat-z*.017f,seat+z*.031f,.141f,0x1b404c,401,18,-1,true);
-                    Tube(seat+z*.024f,seat+z*.061f,.106f,s>0?0xf9ad37:0x87e4dc,s>0?402:404,16,.08f,true);
+                    Tube(seat-z*.017f,seat+z*.031f,.141f,0x1b404c,401,28,-1,true);
+                    Tube(seat+z*.024f,seat+z*.061f,.106f,s>0?0xf9ad37:0x87e4dc,s>0?402:404,24,.08f,true);
+                    Arch(seat+z*.002f,x,y,.183f,.018f,.023f,0xf6e4bf,400,20,.21f,5.83f,.16f);
                     for(int i=0;i<3;i++)
                         B(door.x+a,1.39f-i*.084f,1.535f,.176f-.034f*i,.026f,.034f,0x7bb7ae,403);
                 }
@@ -145,6 +172,12 @@ public static partial class BuildLane {
                     (.151f,1.135f,.642f,.397f,0xc8ad8c,400),
                     (.209f,1.078f,.601f,.369f,0xfdcb66,402),
                     (.242f,1.051f,.573f,.332f,0xf6e1bc,400));
+                for(int i=0;i<4;i++)
+                    B(door.x,.243f,1.768f+i*.142f,1.59f-.074f*i,.012f,.029f,0x42616a,401);
+                HarbourSeal(new V(1.403f,.498f,1.424f),.256f);
+                for(int s=-1;s<=1;s+=2)for(int i=0;i<3;i++)
+                    B(1.403f+s*(.697f-.065f*i),.564f-.068f*i,1.427f,.72f-.13f*i,.025f,.031f,
+                        i==0?0xe95935:0x315561,i==0?402:401);
                 // The address reads from +Z and sits above the handlebar line.
                 V plaque=new V(-2.379f,1.933f,1.423f);
                 Tube(plaque-z*.061f,plaque+z*.077f,.433f,0x31515a,401,36,.416f,true);

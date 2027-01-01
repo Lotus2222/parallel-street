@@ -66,11 +66,13 @@ public partial class Walk {
         }
         DirectTravel(3);Look();ResetPrelude();ForgetVeil();quiet=0;
         int initial=sound.Calls+sound.Echoes;
-        for(int i=0;i<1199;i++)TickVeil(.05f);
-        Test(quiet<60&&initial==sound.Calls+sound.Echoes&&!tenant,"silent first minute");
+        for(int i=0;i<3600;i++)TickVeil(.05f);
+        Test(quiet==0&&initial==sound.Calls+sound.Echoes&&!tenant,"no signs until death");
+        steamDead=true;BeginMerchantPrelude();
+        Test(sound.Calls+sound.Echoes==initial+1,"cough on death");
         int shoes=sound.Echoes;
         bool unseen=true;
-        for(int i=0;i<1200;i++){
+        for(int i=0;i<1199;i++){
             if(i%9==0)sound.Track(.9f,false);
             TickVeil(.05f);
             if(tenant&&tenant.gameObject.activeSelf)unseen=false;

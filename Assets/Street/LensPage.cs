@@ -8,7 +8,8 @@ public partial class Walk {
     Vector2 lastPointer;
     RenderTexture lensSample;
     const int profileRow=201, fovRow=202, sensitivityRow=203, bobRow=204, zoomRow=205,
-              motionRow=206, dotRow=207, flickerRow=208, syncRow=209, capRow=210, sightRow=211, resetLens=212, previewZoom=213;
+              motionRow=206, dotRow=207, flickerRow=208, syncRow=209, capRow=210,
+              gunVolumeRow=211, sightRow=212, resetLens=213, previewZoom=214;
     static readonly string[] sightNames={"细十字","微点","环点","三线","尖角","关闭"};
     const int noSight=5;
     static readonly string[] zoomNames={"标准","舒缓","关闭"};
@@ -44,8 +45,8 @@ public partial class Walk {
     }
     Rect LensZone(int id){
         if(id==profileRow)return new Rect(30,80,1140,88);
-        if(id>=fovRow&&id<=dotRow)return new Rect(30,217+58*(id-fovRow),626,56);
-        if(id>=flickerRow&&id<=capRow)return new Rect(30,607+56*(id-flickerRow),626,54);
+        if(id>=fovRow&&id<=dotRow)return new Rect(30,217+52*(id-fovRow),626,50);
+        if(id>=flickerRow&&id<=gunVolumeRow)return new Rect(30,565+52*(id-flickerRow),626,50);
         if(id==sightRow)return new Rect(698,543,472,53);
         if(id==previewZoom)return new Rect(698,461,472,44);
         if(id==resetLens)return new Rect(30,Footer,180,46);
@@ -62,10 +63,10 @@ public partial class Walk {
         return -1;
     }
     static readonly int[] lensButtons={screenButton,backButton,goButton};
-    static bool IsRange(int row)=>row>=fovRow&&row<=bobRow;
+    static bool IsRange(int row)=>(row>=fovRow&&row<=bobRow)||row==gunVolumeRow;
     static int LowEnd(int row)=>row==fovRow?34:row==sensitivityRow?20:0;
-    static int HighEnd(int row)=>row==fovRow?76:row==sensitivityRow?200:100;
-    int RangeValue(int row)=>row==fovRow?Lens.fov:row==sensitivityRow?Lens.sensitivity:Lens.bob;
+    static int HighEnd(int row)=>row==fovRow?76:row==sensitivityRow?200:row==gunVolumeRow?maxGunVolume:100;
+    int RangeValue(int row)=>row==fovRow?Lens.fov:row==sensitivityRow?Lens.sensitivity:row==gunVolumeRow?Lens.gunVolume:Lens.bob;
     static int Increment(int row)=>row==fovRow?1:5;
     const float minBar=225,maxBar=540,choiceLeft=295,choiceWidth=352;
     void RangeSet(int row,int value){
@@ -73,6 +74,7 @@ public partial class Walk {
         if(value==RangeValue(row))return;
         if(row==fovRow){Lens.fov=value;SetBaseLens();sampleFovAngle=value;}
         else if(row==sensitivityRow)Lens.sensitivity=value;
+        else if(row==gunVolumeRow)Lens.gunVolume=value;
         else Lens.bob=value;
         lensDirty=true;
     }
@@ -155,7 +157,6 @@ public partial class Walk {
     }
     void LensKeys(){
         if(Input.GetKeyDown(KeyCode.Return)||Input.GetKeyDown(KeyCode.KeypadEnter)){CloseSettings(false);return;}
-        if(Input.GetKeyDown(KeyCode.R))LensChange(resetLens,0);
         if(Input.GetKeyDown(KeyCode.UpArrow))FocusLens(-1);
         if(Input.GetKeyDown(KeyCode.DownArrow)||Input.GetKeyDown(KeyCode.Tab))FocusLens(1);
         int delta=Input.GetKeyDown(KeyCode.LeftArrow)?-1:Input.GetKeyDown(KeyCode.RightArrow)?1:0;

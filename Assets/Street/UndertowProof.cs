@@ -20,7 +20,7 @@ public partial class Walk
         Place(start,angle.y,angle.x);
         for(int i=1;i<=9;i++){
             TapTab(.21*i);
-            Require(!falling&&World==(initial-1+i)%Worlds+1,"first nine "+i);
+            Require(!falling&&World==StreetIndex.Step(initial,i),"first nine "+i);
         }
         int source=World;
         if(movie){
@@ -127,11 +127,11 @@ public partial class Walk
             DirectTravel(i);
             Place(start,angle.y,angle.x);
             Sequence(10,100+4*i);TickFall(1.8f);
-            Require(World==Unlisted&&body.isGrounded&&returnTo==(i+8)%Worlds+1,"entry from "+i);
+            Require(World==Unlisted&&body.isGrounded&&returnTo==StreetIndex.Step(i,9),"entry from "+i);
             Sequence(11,102+4*i,.117);
             Require(World==Unlisted&&falling&&taps==0&&TabTravelLocked,"repeat from "+i);
             TickFall(1.8f);
-            Require(World==Unlisted&&!falling&&taps==0&&returnTo==(i+8)%Worlds+1,"locked from "+i);
+            Require(World==Unlisted&&!falling&&taps==0&&returnTo==StreetIndex.Step(i,9),"locked from "+i);
         }
         Debug.Log("TAB LOCK CHECK "+ok+" origins="+Worlds);
         DirectTravel(1);Sequence(10,201);TickFall(1.8f);

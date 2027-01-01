@@ -83,8 +83,10 @@ Shader "Lane/SunshowerAir"{
         sum+=w*s.rg;total+=w;
      }
      sum/=total;
-     c=lerp(c,float3(.911,.951,.967),sum.y*.86);
-     c+=float3(1.15,.868,.391)*sum.x*(1.-c*.82);
+     c=lerp(c,float3(.865,.903,.919),sum.y*.806);
+     // A narrow shaft stays honey coloured. Dense mist tends to warm white.
+     float3 scatter=lerp(float3(1.066,.838,.47),float3(1.017,.888,.678),smoothstep(.22,.76,sum.x));
+     c+=scatter*sum.x*(1.-c*.91);
      return float4(c,1.);
    }
    ENDCG

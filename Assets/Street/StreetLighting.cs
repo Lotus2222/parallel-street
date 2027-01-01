@@ -7,7 +7,7 @@ public partial class Walk {
     // Sky reflected above the cornice. Diffuse colour and sun angle remain
     // under each world's own shader.
     static readonly Color32[] upperAir={
-        new Color32(163,207,244,255),new Color32(160,180,202,255),
+        new Color32(163,207,244,255),new Color32(158,211,190,255),
         new Color32(255,146,122,255),new Color32(32,60,71,255),
         new Color32(129,185,242,255),new Color32(241,149,89,255),
         new Color32(112,166,202,255),new Color32(86,181,246,255),

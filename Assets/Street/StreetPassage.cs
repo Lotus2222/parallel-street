@@ -83,6 +83,7 @@ public partial class Walk {
     }
     sealed class LiveStreet {
         public OutgoingActor actor;
+        public ReleasedParcel parcel;
         public float seconds;
         public readonly int slot;
         public readonly GameObject root;
@@ -214,8 +215,8 @@ public partial class Walk {
         if(carry!=null)carry.offset+=delta;
     }
     void SetViewLight(int slot){
-        if(hills)hills.SetActive(slot>0&&slot<=3);
-        if(hillWall)hillWall.enabled=slot<13;
+        if(hills)hills.SetActive(slot==1||slot==3);
+        if(hillWall)hillWall.enabled=slot<13&&slot!=StreetIndex.Spore;
         Atmosphere(slot);
     }
     void MakeEye(){
@@ -250,8 +251,10 @@ public partial class Walk {
                 float t=layer==carry?carryPhase:CrossingFraction;
                 showedActor=layer.actor.Present(this,PulseOrigin+layer.offset,t,t*layer.seconds);
             }
+            layer.parcel?.Present((layer==carry?carryPhase:CrossingFraction)*layer.seconds);
             otherEye.Render();
         }finally{
+            layer.parcel?.Restore();
             if(showedActor)layer.actor.Conceal(this);
             otherEye.targetTexture=null;
             Show(layer.surfaces,false);

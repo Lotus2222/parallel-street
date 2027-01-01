@@ -80,6 +80,7 @@ float3 behindPane(float3 col,float index,float v,float3 nrm,float3 eye,float d,b
  float3 recessed=lerp(col*.47,room,margin);
  return lerp(col,recessed,(lit?.56:.78)*(1.-smoothstep(14.,41.,d)));
 }
+#ifndef LANE_LIGHTING_ONLY
 float4 finishSurface(v2f i,float4 shaded){
  int k=(int)(i.kind.x+.2);
  float3 p=i.wp;
@@ -182,3 +183,4 @@ float4 finishSurface(v2f i,float4 shaded){
  }
  return float4(c,shaded.a);
 }
+#endif

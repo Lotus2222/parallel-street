@@ -15,6 +15,8 @@ public partial class Walk {
         double clock=1;
         void Frame(double t,int turn=0,bool hit=false){
             float dt=(float)(t-clock);clock=t;
+            groundSpeed=velocity.magnitude/speed;
+            if(pace>0)sound.Track(dt*velocity.magnitude,groundSpeed>1.15f);
             if(falling)TickFall(dt);
             else WristKeys(t,turn,hit);
             WristFrame(t,dt);
@@ -29,9 +31,9 @@ public partial class Walk {
         At(1.115,null,-1);Verify(preview==0,"Q gated during raise");
         At(1.34,"Raised");
         At(1.35,null,-1);At(1.68,"Selector");
-        Verify(World==1&&preview==Worlds,"Q wraps without travel");
+        Verify(World==1&&preview==StreetIndex.Spore,"Q wraps without travel");
         At(1.97,null,1);At(2.4,null,1);At(2.83,null,1);At(3.55,"Select");
-        Verify(World==1&&preview==3,"E wraps and advances");
+        Verify(World==1&&preview==4,"E wraps and advances");
         // Also inspect the normal display pass, independent of the offscreen camera used by Snap.
         if(!Application.isBatchMode){
             var target=RenderTexture.GetTemporary(Screen.width,Screen.height,0,RenderTextureFormat.ARGB32);
@@ -61,7 +63,7 @@ public partial class Walk {
         At(3.6,null,0,true);At(3.79,"Closing");
         Verify(World==1&&keys.Count==1&&taps==0,"delay before contact");
         At(3.81,"Contact");
-        Verify(World==3&&keys.Count==0&&taps==1,"travel at contact");
+        Verify(World==4&&keys.Count==0&&taps==1,"travel at contact");
         At(4.48,"Arrival");ToggleWrist();At(5.25);
         Verify(!wristRaised&&!wrist.CanDial,"F lowers raised hand");
         pace=1;velocity=Vector3.forward*speed;
@@ -69,10 +71,10 @@ public partial class Walk {
         At(6.36,"Sprint");At(6.64,"SprintOther");
         pace=0;velocity=Vector3.zero;
         At(7.3,null,0,true);ResetTravel();
-        At(7.75);Verify(World==3&&taps==0&&keys.Count==0,"cancel pending input");
+        At(7.75);Verify(World==4&&taps==0&&keys.Count==0,"cancel pending input");
         for(int i=0;i<10;i++)At(8+i*.107,null,0,true);
         At(9.16,"Rapid");
-        Verify(!falling&&taps==9&&World==12,"queued nine");
+        Verify(!falling&&taps==9&&World==13,"queued nine");
         At(9.18);Verify(falling&&keys.Count==0,"queued tenth");
         At(9.43,"Threshold");At(9.74,"High");At(10.24,"Descent");At(10.82,"Landed");
         Verify(World==Unlisted&&!falling&&body.isGrounded,"landed in hidden street");

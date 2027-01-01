@@ -138,15 +138,47 @@ public partial class Walk {
     // UV.x is authored by the street builders. Some ranges are reused by
     // different worlds: painted shutters in Haifeng share a number with
     // the Zone's enamel, and the desert and moor both start at 400.
+    public static bool ArlesDetail(int tag)=>tag==910||tag==911||tag==913||tag==917||tag==918;
+
     static bool SurfaceType(int w,int k,string shader,V p,out SurfaceKind kind){
         kind=SurfaceKind.Stone;
         switch(shader){
-            case "Lane/Acqua":case "Lane/HarbourWater":
+            case "Lane/Acqua":case "Lane/HarbourWater":case "Lane/GorgeRiver":
                 kind=SurfaceKind.Water;return true;
             case "Lane/MeridianGlass":case "Lane/Acrylic":case "Lane/StairGlass":
                 kind=SurfaceKind.Glass;return true;
         }
         if(k==5||k==52||k==82||k==97||k==102||k==111||k==113||k==149||k==151)return false;
+        if(w==StreetIndex.Matera&&k>=900){
+            if(k==907||k==908||k==910||k==915)return false;
+            if(k==904)kind=SurfaceKind.Wood;
+            if(k==905||k==911)kind=SurfaceKind.Metal;
+            if(k==912)kind=SurfaceKind.Water;
+            return true;
+        }
+        if(w==StreetIndex.Plain){
+            if(shader=="Lane/PlainMist"||k==985||k==986||k>=1000)return false;
+            if(k==982||k==992)kind=SurfaceKind.Metal;
+            if(k==983)kind=SurfaceKind.Wood;
+            if(k==984||k==988||k==989||k==990)kind=SurfaceKind.Glass;
+            if(k==996)kind=SurfaceKind.Water;
+            if(k>=980)return true;
+        }
+        if(w==StreetIndex.Bastion&&k>=950&&k<=975){
+            if(k>=966)return false;
+            if(k==954)kind=SurfaceKind.Wood;
+            if(k==951||k==963||k==961&&Abs(p.x)>1.58f)kind=SurfaceKind.Dirt;
+            if(k==950||k==952||k==955||k==956||k==958||k==959||k==962||k==964)kind=SurfaceKind.Metal;
+            return true;
+        }
+        if(w==StreetIndex.Arles&&k>=900&&k<=919){
+            if(ArlesDetail(k))return false;
+            if(k==904||k==905||k==909||k==914)kind=SurfaceKind.Wood;
+            if(k==906)kind=SurfaceKind.Metal;
+            if(k==907||k==916)kind=SurfaceKind.Glass;
+            if(k==915)kind=SurfaceKind.Water;
+            return true;
+        }
         if(w==StreetIndex.Moor&&k>=400){
             if(k==416||k==417||k==419||k==420||k==421||k==425)return false;
             if(k==405||k==414||k==415)kind=SurfaceKind.Wood;
@@ -179,7 +211,13 @@ public partial class Walk {
         if(w==StreetIndex.Haifeng&&k==222||w==StreetIndex.Portico&&(k==270||k==273)
            ||w==StreetIndex.Sunrise&&k==615||w==StreetIndex.Shambhala&&(k>=620&&k<=624||k==611)
            ||w==StreetIndex.Sunshower&&k>=506&&k<=511
-           ||w==StreetIndex.Bharata&&(k==809||k==811||k>=813&&k<=815||k==824))return false;
+           ||w==StreetIndex.Pomegranate&&(k==910||k==911||k==912||k==913||k==914))return false;
+        if(w==StreetIndex.Gorge&&k>=1020){
+            if(k>=1030&&k<=1035||k>=1050)return false;
+            if(k==1023||k==1024||k==1037)kind=SurfaceKind.Metal;
+            if(k==1025)kind=SurfaceKind.Wood;
+            return true;
+        }
         switch(k){
             // Rainport.Pane bakes the curtains into the front glass when lit.
             // Both warm and unlit panes must crack, unlike their alloy frames.
@@ -190,10 +228,10 @@ public partial class Walk {
             case 4:case 22:case 32:case 33:case 41:case 58:case 59:case 60:case 71:
             case 124:case 143:case 146:case 153:case 170:case 190:case 191:case 201:
             case 217:case 223:case 269:case 274:case 514:case 605:case 606:
-            case 627:case 631:case 633:case 707:case 806:case 810:
+            case 907:case 627:case 631:case 633:case 707:case 806:case 810:
                 kind=SurfaceKind.Metal;break;
             case 24:case 46:case 62:case 77:case 101:case 128:case 142:case 162:
-            case 262:case 501:case 503:case 602:case 702:case 803:case 812:
+            case 904:case 262:case 501:case 503:case 602:case 702:case 803:case 812:
                 kind=SurfaceKind.Wood;break;
             case 26:case 79:case 95:case 122:case 127:case 155:case 166:
             case 265:case 505:case 520:case 521:case 821:case 822:
@@ -252,7 +290,7 @@ public partial class Walk {
             case "Lane/Summer":case "Lane/Backwater":case "Lane/Tempera":
             case "Lane/Smalt":case "Lane/Haifeng":case "Lane/Fell":case "Lane/Opal":
             case "Lane/Sunrise":case "Lane/Sunshower":case "Lane/Shambhala":
-            case "Lane/Expressionism":case "Lane/Bharata":case "Lane/HarbourWater":
+            case "Lane/Bastion":case "Lane/Pomegranate":case "Lane/Expressionism":case "Lane/Gorge":case "Lane/GorgeRiver":case "Lane/Arles":case "Lane/Matera":case "Lane/HarbourWater":
             case "Lane/Acqua":case "Lane/MeridianGlass":case "Lane/Acrylic":
             case "Lane/StairGlass":case "Lane/Dew":break;
             default:return;
@@ -310,4 +348,3 @@ public sealed class StreetSurfaceBake : UnityEditor.Build.IProcessSceneWithRepor
     }
 }
 #endif
-

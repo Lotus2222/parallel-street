@@ -6,12 +6,20 @@ using static UnityEngine.Mathf;
 public sealed partial class HollowBody {
     const int hemCount=38;
     readonly V[,] hem=new V[2,hemCount];
-    void Side(int i,int s){
+    void Side(int i,int s,bool packaged){
         var side=i==0?"L":"R";
         var a=P(.104f*s,1.043f,0);var b=P(.104f*s,.57f,0);var c=P(.104f*s,.097f,0);
         int thigh=hip[i]=Bone(side+" leg",a,pelvis);
         int shin=knee[i]=Bone(side+" shin",b,thigh);
         int foot=ankle[i]=Bone(side+" foot",c,shin);
+        int rag=flap[i]=Bone(side+" split coat",P(s*.088f,1.163f,-.019f),pelvis);
+        var shoulder=P(.249f*s,1.689f,-.005f);
+        var hing=shoulder-Y(.514f);var hand=hing-Y(.571f);
+        int up=arm[i]=Bone(side+" humerus",shoulder,ribs);
+        int low=elbow[i]=Bone(side+" radius",hing,up);
+        int palm=wrist[i]=Bone(side+" palm",hand,low);
+        BuildHand(i,s,side,palm,hand,packaged);
+        if(packaged)return;
         Barrel(thigh,shin,a+Y(.068f),b,boot,.099f,new[]{.4f,.82f,1,1.04f,1,.88f,.75f,.66f,.61f,.57f},1.16f);
         Egg(shin,wire,b,.065f,.073f,.071f);
         Egg(shin,hide,b+Z(.047f),.046f,.052f,.037f);
@@ -27,7 +35,6 @@ public sealed partial class HollowBody {
             V toe=c+P(.029f*j,-.075f,.166f);
             Link(foot,hide,toe,toe+P(j*.011f,-.017f,.071f-.011f*Abs(j)),.019f,.21f);
         }
-        int rag=flap[i]=Bone(side+" split coat",P(s*.088f,1.163f,-.019f),pelvis);
         // Uneven weight and fluting keep the divided apron separate from the legs.
         for(int j=0;j<16;j++){
             float f=j/15f;
@@ -42,11 +49,6 @@ public sealed partial class HollowBody {
             }
             if(j>0)Join(hemCount);
         }
-        var shoulder=P(.249f*s,1.689f,-.005f);
-        var hing=shoulder-Y(.514f);var hand=hing-Y(.571f);
-        int up=arm[i]=Bone(side+" humerus",shoulder,ribs);
-        int low=elbow[i]=Bone(side+" radius",hing,up);
-        int palm=wrist[i]=Bone(side+" palm",hand,low);
         Egg(up,soot,shoulder,.117f,.131f,.141f,18,s*13);
         // Calcified roots where the black mantle has grown over the harness.
         for(int j=0;j<(s==1?7:4);j++){
@@ -76,6 +78,5 @@ public sealed partial class HollowBody {
                 hing-Y(.304f)+d*.053f,hand+Y(.047f)+d*.031f,hand+d*.032f},.5f,7);
         }
         for(int j=0;j<2;j++)Link(low,j==1?rust:soot,hand+Y(.043f+j*.03f),hand+Y(.068f+j*.031f),.042f,1,16);
-        BuildHand(i,s,side,palm,hand);
     }
 }

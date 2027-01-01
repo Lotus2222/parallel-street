@@ -78,8 +78,8 @@ public partial class Walk {
         }
         void Middle()=>HandleCargoKeys(dt,true,false,false,false);
         void Fire()=>HandleCargoKeys(dt,false,false,true,true);
-        void Bike(){
-            V p=BasketCenter+V.left*.9f;
+        void Bike(float distance=.9f){
+            V p=BasketCenter+V.left*distance;
             p.y=VeilGround(p.z);Place(p,90,42);Look(BasketCenter);Physics.SyncTransforms();
         }
         void Route(int id){DirectTravel(id);ClearPassage();Frames(27);}
@@ -90,10 +90,19 @@ public partial class Walk {
         }
         Route(3);
         V partPoint=ParcelCenter(Receiver);
-        V far=partPoint-V.forward*5.2f;far.y=VeilGround(far.z);
-        Place(far,0,0);Look(partPoint);Physics.SyncTransforms();
+        void FaceReceiver(float distance){
+            V p=partPoint-V.forward*distance;p.y=VeilGround(p.z);
+            Place(p,0,0);Look(partPoint);Physics.SyncTransforms();
+        }
+        FaceReceiver(5.2f);
+        Check(PartVisible(Receiver)&&LookForParcel()<0,"visible five metres away, out of reach");
+        Middle();
+        Check(Held==EmptyHand&&action==Manipulation.None&&!TakeOrJoin(Receiver),"no distant pickup");
+        FaceReceiver(1.62f);
+        Check(PartVisible(Receiver)&&LookForParcel()<0,"just outside 1.60 m");
+        FaceReceiver(1.58f);
+        Check(LookForParcel()==Receiver,"just inside 1.60 m");
         V origin=eye.transform.position;
-        Check(V.Distance(origin,partPoint)>5&&LookForParcel()==Receiver,"visible beyond previous reach");
         var screen=eye.ViewportPointToRay(new V(.961f,.5f,0));
         eye.transform.rotation=Q.FromToRotation(screen.direction,(partPoint-origin).normalized)*eye.transform.rotation;
         Check(eye.WorldToViewportPoint(partPoint).x>.93f&&LookForParcel()==Receiver,"receiver at screen edge");
@@ -105,14 +114,18 @@ public partial class Walk {
         Physics.SyncTransforms();Check(LookForParcel()<0,"no interaction through wall");
         obstruction.SetActive(false);Destroy(obstruction);Physics.SyncTransforms();
         LookAtItem(Receiver);Shot("Find");
-        Place(far,0,0);Look(partPoint);Physics.SyncTransforms();
         eye.transform.rotation=Q.FromToRotation(eye.ViewportPointToRay(new V(.82f,.68f,0)).direction,
             (partPoint-eye.transform.position).normalized)*eye.transform.rotation;
-        Middle();Check(Held==Receiver,"middle click away from centre and over five metres");Frames(15);Shot("Pick");Frames(18);Check(wrist.MarkVisible,"frame grants centre mark");
+        Middle();Check(Held==Receiver,"middle click away from centre within reach");Frames(15);Shot("Pick");Frames(18);Check(wrist.MarkVisible,"frame grants centre mark");
         Check(Held==Receiver&&!ArmReady,"unassembled");
         Fire();Check(cargo.rounds==Capacity&&fireTime>1,"cannot fire frame");
+        Bike(1.47f);Middle();
+        Check(BasketVisible()&&LookForParcel()<0&&Held==Receiver&&!TakeOrJoin(BasketTarget),"cannot stow past 1.45 m");
+        Bike(1.43f);Check(LookForParcel()==BasketTarget,"basket just inside 1.45 m");
         Bike();Frames(32);Shot("Frame");Middle();Frames(31);Shot("InBasket");Check(!wrist.MarkVisible,"no mark with basket");
         Check(Held<0&&cargo.parts[0].place==Where.Basket,"stow");
+        Bike(1.47f);Middle();
+        Check(BasketVisible()&&LookForParcel()<0&&Held==EmptyHand&&!TakeOrJoin(Receiver),"cannot take from a distant basket");
         ToggleWrist();Frames(32);WristKeys(now,1,false);Check(preview==4,"empty hand can dial");
         ToggleWrist();Frames(32);
         Route(4);Bike();Frames(16);Shot("Carried");
@@ -123,6 +136,8 @@ public partial class Walk {
         WristKeys(now,0,true);Frames(4);Check(Held==Magazine,"pending press retains hand");
         ResetTravel();Frames(40);Check(Held==Magazine,"cancelled press retains hand");
         DirectTravel(4);Check(Held==Magazine,"same street retains hand");
+        Bike(1.47f);Look(ParcelCenter(0));Middle();
+        Check(Held==Magazine&&!cargo.Complete&&cargo.parts[0].place==Where.Basket,"cannot assemble from a distant basket");
         Bike();Look(ParcelCenter(0));Middle();
         Check(ArmReady&&action==Manipulation.Join,"assemble from basket");
         Place(start,angle.y,angle.x);
@@ -210,9 +225,20 @@ public partial class Walk {
               restarted.parts[Receiver].place==Where.Pavement&&restarted.parts[Magazine].place==Where.Pavement&&
               restarted.stains.Count==0&&cargo.stains.Count==traces,"new game restores both parts, eight rounds and clean streets");
         V old=transform.position;
-        passageProof=true;WristKeys(now,0,true);Frames(14);
+        passageProof=true;WristKeys(now,0,true);Frames(6);
+        Snap(path,"Unlink",1152);
+        Frames(6);Snap(path,"GripKey",1152);
+        Check(wrist.ShowsItem&&Held==Receiver,"kept until contact");
+        Frames(2);Snap(path,"Unbound",1152);
         Check(Held<0&&World==4&&cargo.parts[0].world==3&&V.Distance(cargo.parts[0].point,old)<.62f,"drop at actual departure");
-        Frames(72);passageProof=false;
+        Check(departingView?.parcel!=null&&!wrist.ShowsItem,"one departing item");
+        V landed=ParcelCenter(0);
+        for(int j=0;j<9;j++){
+            Frames(3);
+            Snap(path,"Leave"+j,1152);
+        }
+        Check(V.Distance(landed,ParcelCenter(0))<.001f&&cargo.rounds==0,"outgoing render leaves item state unchanged");
+        Frames(45);passageProof=false;
         Check(!parcels[0].gameObject.activeInHierarchy&&cargo.stains.Count==traces,"old street retains objects");
         Route(3);Look(ParcelCenter(0));Middle();Frames(29);
         Check(ArmReady&&cargo.rounds==0&&!TakeOrJoin(1),"no duplicated ammunition");

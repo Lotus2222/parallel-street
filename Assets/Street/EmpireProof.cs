@@ -37,10 +37,13 @@ public partial class Walk {
         Place(start,angle.y,angle.x);eye.fieldOfView=56;
         OpenSettings();yield return null;
         Snap(path,"Menu",1920); Snap(path,"Small",960); Snap(path,"Square",1280,960);Snap(path,"Wide",2100,900);
+        ok&=PickZone(Zone(3).center)!=3;
+        RevealCard(3);
         Press(PickZone(Zone(3).center)); Snap(path,"Selected",1440);
         ok&=selected==3 && World==StreetIndex.Empire;
         CloseSettings(false); DirectTravel(1); OpenSettings();
         Press(StreetIndex.Empire); Snap(path,"Bright",1440);
+        ok&=PickZone(Zone(StreetIndex.Empire).center)==StreetIndex.Empire;
         Press(goButton);ok&=World==StreetIndex.Empire && !settingsOpen;
         Debug.Log("EMPIRE CHECK "+ok+" worlds="+Worlds+" catalogue="+StreetIndex.Catalogue(World));
         Application.Quit(ok?0:3);

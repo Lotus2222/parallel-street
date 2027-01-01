@@ -31,6 +31,7 @@ public partial class Walk {
         }
     }
     void ResetHands(){
+        punch=default;queuedPunch=false;
         wristRaised=false;planned=preview=0;lastContact=-100;keys.Clear();
         dialAt=liftAt=double.PositiveInfinity;
         wrist?.Reset(isActiveAndEnabled?World:1);
@@ -63,12 +64,12 @@ public partial class Walk {
                 dialAt=now+(preview>0?.018:.183);
             }
             int from=preview>0?preview:planned;
-            preview=(from-1+Worlds+turn)%Worlds+1;
+            preview=StreetIndex.Step(from,turn);
             wrist?.Browse(now,turn);
         }
         if(!hit)return;
         dialAt=double.PositiveInfinity;
-        planned=World==Unlisted?Unlisted:preview>0?preview:planned%Worlds+1;
+        planned=World==Unlisted?Unlisted:preview>0?preview:StreetIndex.Step(planned);
         preview=0;
         keys.Enqueue(new WristStroke{when=now,world=planned});
     }
@@ -97,12 +98,14 @@ public partial class Walk {
         }
         UpdateCarry(dt);
         int slot=World;
-        float stride=Mathf.Clamp01(pace*1.52f);
-        float gait=Mathf.InverseLerp(1.15f,1.77f,velocity.magnitude/speed);
+        float stride=Mathf.Clamp01(pace*1.52f)*(LowStance?.55f:1);
+        // Use actual horizontal travel on slopes and against obstacles.
+        float gait=Mathf.InverseLerp(1.15f,1.77f,groundSpeed);
         wrist.Passage(CrossingFraction,ForcedMotion,departingView==null?0:passageDuration,Lens.flicker);
-        wrist.Frame(now,dt,stride,stride*gait,ThumbTime(now),wristRaised,preview>0,slot==Unlisted,
+        wrist.Frame(now,dt,stride,stride*gait,sound.FootPhase,punch,ThumbTime(now),wristRaised,preview>0,slot==Unlisted,
             falling?dropTime:-1,ForcedMotion,Lens.flicker);
         DressHands(slot,dt);
+        FollowHands();
     }
     void LateUpdate(){
         if(!proof){PrepareHands();WristFrame(Time.unscaledTimeAsDouble,Mathf.Min(Time.unscaledDeltaTime,.0625f));}

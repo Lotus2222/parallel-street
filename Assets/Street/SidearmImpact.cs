@@ -103,11 +103,16 @@ public partial class Walk {
             }
             return;
         }
-        V local=tenant.InverseTransformPoint(point);
         if(woundAge>5.6f)strikes=0;
         bool pair=strikes>0&&hitGap<=1.35f;
         ++strikes;hitGap=woundAge=0;
         ruptured=strikes>=4;
+        Stagger(point,pair);
+        ClickAt(ruptured?Clack.Crash:Clack.Ink,point,.87f);
+        Spill(point,ray.direction,ruptured);
+    }
+    void Stagger(V point,bool pair,bool fist=false){
+        V local=tenant.InverseTransformPoint(point);
         bool again=Stunned;
         // A follow-up round interrupts the pose on screen, including a
         // half-finished fall. Never start the old running stride again.
@@ -130,12 +135,10 @@ public partial class Walk {
         previousFold=collapse;
         collapsing=!perched&&(pair||collapse>.25f||reLand||ruptured);
         injuryTime=0;
-        injuryDuration=visitor.window?1.42f:chapter==Beat.Hook?1.66f:
+        injuryDuration=fist?.51f:visitor.window?1.42f:chapter==Beat.Hook?1.66f:
                        ruptured?4.24f:collapsing?3.12f:.79f;
         sound.StopPursuit();
         if(shell)shell.enabled=false;
-        ClickAt(ruptured?Clack.Crash:Clack.Ink,point,.87f);
-        Spill(point,ray.direction,ruptured);
     }
     void ClearWounds(){
         if(veilSkin)veilSkin.SetFloat("_Scattered",0);

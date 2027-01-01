@@ -10,3 +10,8 @@
 *.jpg binary
 *.bytes binary
 /docs/fieldbook.html binary
+
+*.streetbody binary
+*.stall binary
+# Unity serializes empty YAML fields with a space after the key.
+*.meta whitespace=-blank-at-eol,-blank-at-eof

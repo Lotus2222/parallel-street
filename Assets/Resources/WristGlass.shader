@@ -13,8 +13,10 @@ Shader "Hidden/Street/WristGlass" {
    float4x4 _HandWorld,_SunMap,_RainMap;
    float4 _SkyTint,_KeyTint,_Weather,_Emulsion,_StreetFeed;
    float3 _KeyDirection,_Tip,_GlassOrigin;
-   float2 _GlassDown;
+   float3 _RainSource;
+   #include "Assets/Street/WristWater.cginc"
    #include "Assets/Street/SidearmSurface.cginc"
+   sampler2D _FieldGlove, _FieldSleeve;
    float _Report;
    float3 _JetStart;
    float4 _Display; // dial position, number of entries, selected, broken
@@ -83,6 +85,8 @@ Shader "Hidden/Street/WristGlass" {
     o.pos=float4(pos,z,d);
     o.norm=mul((float3x3)m,v.n);
     o.tint=v.tint;o.uv=v.uv;o.local=v.p.xyz;
+    // Decouple matching glove patterns without disturbing the metal finish.
+    if(o.kind<2 && index.x>=27)o.local+=float3(7.38,24.71,3.54);
     return o;
    }
    float hash(float2 s){return frac(52.982*frac(dot(s,float2(.06711,.005837))));}
@@ -146,24 +150,6 @@ Shader "Hidden/Street/WristGlass" {
                        tex2D(cover,uv-h).r,tex2D(cover,uv+float2(h,-h)).r);
     return dot(smoothstep(threshold-.001,threshold+.001,taps),.25);
    }
-   // Axis and radius are attached to a material point, independent of the camera.
-   // Each bead grows, catches a tiny highlight, then slips off along the glass.
-   float4 drops(float2 p,float amount,float glass){
-    float2 cell=floor(p);
-    float jitter=hash(cell+37.2);
-    float u=frac(_Emulsion.z*(.139+.117*jitter)+hash(cell+5.17));
-    float radius=(.124+.156*jitter)*smoothstep(.01,.27,u)*(1-smoothstep(.84,1.,u));
-    float2 centre=.5+.49*(float2(hash(cell+.16),hash(cell-1.3))-.5);
-    centre+=_GlassDown*(glass*.17*smoothstep(.52,.94,u));
-    float2 delta=frac(p)-centre;
-    delta-=_GlassDown*(dot(delta,_GlassDown)*glass*.35*smoothstep(.5,.94,u));
-    float2 q=delta/max(.01,radius);
-    float r=length(q);
-    float mask=(1-smoothstep(.72,1.06,r))*smoothstep(.0,.16,amount-hash(cell+13.23)*.83);
-    float glint=pow(saturate(1-1.66*length(q-float2(-.34,.36))),1.64);
-    float inner=smoothstep(.48,.92,r)*saturate(.42-q.y);
-    return float4(q*mask,mask,(glint+.46*inner)*mask);
-   }
    float4 frag(interp v):SV_Target{
     if(v.kind==3){
       float seed=v.uv.y;
@@ -177,12 +163,34 @@ Shader "Hidden/Street/WristGlass" {
     float3 color=v.tint.rgb;
     float metal=v.tint.a;
     if(v.kind==4){
-     color=stockFinish(color,v.local,metal);
+     color=fieldFinish(color,v.uv,v.local,metal);
     }
     if(v.kind==1){
-     float3 yarn=tex2D(_Cloth,v.uv).rgb;
-     n=normalize(n+.38*float3(yarn.gb-.5,0));
-     color*=yarn.r*1.04;
+     // Both meshes retain their own 2K unwrap. The separate watch belt
+     // keeps the original material and the receiver's articulated controls.
+     if(abs(metal*255.-12.5)<.75 && v.uv.x>9.9){
+      bool sleeve=v.uv.x>11.5;
+      float2 chart=v.uv-float2(sleeve?12:10,0);
+      float3 ink=sleeve?tex2D(_FieldSleeve,chart).rgb:tex2D(_FieldGlove,chart).rgb;
+      float trim=smoothstep(.08,.35,ink.r-ink.b);
+      float woven=smoothstep(.026,.098,ink.b-ink.r);
+      float3 grain=tex2D(_Cloth,chart*(sleeve?6.:4.)).rgb;
+      // Screen-space surface gradient keeps the relief in the local
+      // folds while the two skinned arms turn through the light.
+      float3 dx=ddx(-v.view),dy=ddy(-v.view);
+      float3 sx=cross(dy,n),sy=cross(n,dx);
+      float det=dot(dx,sx);
+      float h=dot(ink,float3(.28,.58,.14));
+      float3 slope=(sx*ddx(h)+sy*ddy(h))*sign(det)/max(abs(det),.00001);
+      slope*=rsqrt(1.+.025*dot(slope,slope));
+      n=normalize(n-.064*slope+lerp(.19,.34,woven)*float3(grain.gb-.5,0));
+      color=ink*lerp(1.33,1.0,trim)*(.92+.16*grain.r);
+      metal=lerp(lerp(.245,.063,woven),.265,trim);
+     }else{
+      float3 yarn=tex2D(_Cloth,v.uv).rgb;
+      n=normalize(n+.38*float3(yarn.gb-.5,0));
+      color*=yarn.r*1.04;
+     }
     }
     float3 cm=float3(0,0,94)-v.view;
     float3 wp=mul(_HandWorld,float4(cm,1)).xyz;
@@ -190,26 +198,15 @@ Shader "Hidden/Street/WristGlass" {
     float3 V=normalize(mul((float3x3)_HandWorld,view));
     float3 L=normalize(_KeyDirection);
     float direct=lerp(.52,visibility(_Occluders,_SunMap,wp),_Emulsion.w);
-    float exposed=saturate(N.y*.92+.24);
+    float exposed=saturate(dot(N,_RainSource));
     float rain=_Weather.z;
     if(rain>0)rain*=visibility(_Shelter,_RainMap,wp);
     float wet=_Weather.x,water=_Weather.y;
-    float glass=v.kind==2?1:0;
     float cloth=v.kind==1?1:0;
-    float2 field=glass>.5?v.uv*float2(7.13,6.05):v.local.xy+float2(.49,-.71)*v.local.z;
-    float4 bead=0;
-    float hit=0;
-    if(water>.006||rain>.001){
-     float amount=water*(.54+.46*exposed);
-     bead=drops(field*1.36,amount,glass);
-     bead+=.59*drops(field*2.82+7.65,amount*.85,glass);
-     bead*=1-.27*cloth;
-     float2 tile=floor(field*1.51);
-     float random=hash(tile+4.197);
-     float age=frac(_Emulsion.z*.92+random);
-     float2 dx=frac(field*1.51)-.5;
-     hit=rain*exposed*(1-smoothstep(.012,.093,age))*
-      (1-smoothstep(.028,.128,abs(length(dx)-age*3.74)));
+    Water bead=(Water)0;
+    if(water>.001||_Emulsion.z>.5){
+     float amount=water*(.36+.64*exposed)*(1-.18*cloth);
+     bead=surfaceWater(cm,n,v.local,amount,cloth,rain);
     }
     float pulse=_Weather.w;
     float3 env=tex2Dlod(_StreetLight,float4(.5+.39*n.x,.58+.31*n.y,0,3)).rgb;
@@ -222,17 +219,18 @@ Shader "Hidden/Street/WristGlass" {
     float shine=saturate(dot(N,normalize(V+L)));
     float facing=saturate(dot(N,L));
     float fres=pow(saturate(1-abs(dot(n,view))),3);
-    float3 dropLight=(.48+surround*.72+key*.41+float3(.19,.27,.33)*pulse);
+    float3 dropLight=waterLight(bead,n,view,L,skyLight,key,pulse)*(1-.25*cloth);
     float touch=saturate(1.0-length(cm-_Tip)*.32);
     float3 fromFace=cm-_GlassOrigin;
     if(v.kind==2){
-     float3 screen=receiver(v.uv+.021*bead.xy);
-     screen*=1-.19*bead.z;
+     float3 shift=mul(bead.slope,(float3x3)_Joint[22]);
+     float3 screen=receiver(v.uv+.015*shift.xy);
+     screen*=1-.22*bead.coverage;
      screen+=.046*surround+(.11*pow(shine,75)+.26*fres)*key;
-     screen+=dropLight*(bead.w*.73+.36*hit);
+     screen+=dropLight*.78;
      return gradeHand(screen*(1-.48*touch*touch),v.pos.xy);
     }
-    float damp=wet*(.62+.38*exposed);
+    float damp=saturate(wet*(.51+.49*exposed)+bead.film*.48);
     float3 diffuse=skyLight+key*facing*.64+pulse*float3(.46,.6,.82)*exposed;
     color*=1-damp*(.11+.18*cloth);
     color*=1+.096*(1-metal);
@@ -247,7 +245,8 @@ Shader "Hidden/Street/WristGlass" {
     col+=float3(.94,.98,1)*damp*pow(saturate(reflect(-V,N).y),3)*.086;
     col+=skyLight*((.105+.21*metal+.148*damp)*fres+metal*(edge*.148+.061*saturate(N.y)));
     col+=_Action.z*float3(.02,.048,.036)*saturate(-n.x);
-    col=col*(1-.25*bead.z)+dropLight*(bead.w*.81+.61*hit);
+    col=col*(1-.27*bead.coverage-.14*cloth*bead.film)+dropLight;
+    col+=bead.film*(1-cloth)*(.11*surround+.06*skyLight);
     float3 toFire=_JetStart-cm;
     float bounce=saturate(.31+dot(n,normalize(toFire+.0001)))*rcp(1+dot(toFire,toFire)*.0057);
     col+=_Report*float3(.99,.57,.23)*(.27+.44*metal+.12*cloth)*bounce;
@@ -386,6 +385,49 @@ Shader "Hidden/Street/WristGlass" {
     rgb+=float3(1,.95,.78)*smoothstep(.34,1.37,strength)*1.13;
     rgb=lerp(rgb,dot(rgb,float3(.28,.62,.10)).xxx,_Emulsion.x);
     return float4(rgb*(1-_View.w),saturate(haze+strength*.35));
+   }
+   ENDCG
+  }
+  // Rain in flight uses the same private depth range as the hands.
+  // Airborne drops stop at the impact and spray follows a ballistic arc.
+  Pass {
+   Cull Off ZWrite Off ZTest LEqual Blend SrcAlpha OneMinusSrcAlpha
+   CGPROGRAM
+   #pragma target 4.0
+   #pragma vertex flight
+   #pragma fragment spray
+   #include "UnityCG.cginc"
+   Texture2D<float4> _RainMarks;
+   int _SprayCount;
+   float4 _View,_SkyTint,_KeyTint,_Emulsion,_Weather;
+   struct Air {float4 pos:SV_POSITION;float2 uv:TEXCOORD0;float opacity:TEXCOORD1;};
+   Air flight(uint id:SV_VertexID){
+    Air o=(Air)0;
+    int drop=id/6;
+    if(drop>=_SprayCount){o.pos=float4(-2,0,0,1);return o;}
+    int start=7168+2*drop;
+    float4 centre=_RainMarks.Load(int3(start&127,start>>7,0));
+    float4 travel=_RainMarks.Load(int3((start+1)&127,start>>7,0));
+    int k=id%6;
+    float2 uv=float2(k==1||k==2||k==4,k==2||k==4||k==5)*2-1;
+    float3 p=centre.xyz;
+    float radius=max(centre.w,1.4*(94.-p.z)/(_View.y*_ScreenParams.y));
+    float2 along=normalize(travel.xy+float2(.00001,0));
+    p.xy+=radius*(float2(-along.y,along.x)*uv.x+along*uv.y);
+    p-=travel.xyz*(.5-.5*uv.y);
+    float d=94-p.z,z=(d-45)*.052;
+    #if defined(UNITY_REVERSED_Z)
+     z=d-z;
+    #endif
+    o.pos=float4(p.xy*float2(1/_View.x,_ProjectionParams.x)*_View.y,z,d);
+    o.uv=uv;
+    o.opacity=travel.w*saturate(centre.w/radius)*(1-_View.w);
+    return o;
+   }
+   float4 spray(Air i):SV_Target{
+    float a=1-smoothstep(.13,1,dot(i.uv,i.uv));
+    float3 rgb=.18+.56*_SkyTint.rgb+.21*_KeyTint.rgb+_Weather.w*.33;
+    return float4(lerp(rgb,dot(rgb,float3(.28,.62,.1)).xxx,_Emulsion.x),a*i.opacity);
    }
    ENDCG
   }

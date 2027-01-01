@@ -6,7 +6,7 @@ public partial class Walk {
         DirectTravel(StreetIndex.Zone);
         yield return null;
         bool valid=World==StreetIndex.Zone&&Worlds==StreetIndex.Total&&StreetIndex.Catalogue(World)==30&&StreetIndex.Recording(World)==30
-            &&StreetIndex.Recording(Worlds+1)==21&&TravelSlot(8,true)==World;
+            &&StreetIndex.Recording(Worlds+1)==21&&TravelSlot(8,true)==0&&KeyName(World)==string.Empty;
         foreach(var r in sharedStreet)valid&=r&&r.sharedMaterial==zoneSkin;
         void View(string title,float x,float z,float yaw,float pitch,float lens=58,int width=1920){
             Place(new Vector3(x,-.072f*z+.025f,z),yaw,pitch);
@@ -46,7 +46,12 @@ public partial class Walk {
         Place(start,angle.y,angle.x);eye.fieldOfView=56;
         OpenSettings();yield return null;
         Snap(path,"Menu",1920);Snap(path,"Small",960);
-        valid&=PickZone(Zone(21).center)==21&&PickZone(Zone(Worlds).center+Vector2.right*231)==-1;
+        valid&=PickZone(Zone(StreetIndex.Zone).center)==StreetIndex.Zone;
+        int finalCard=StreetIndex.At(Worlds);
+        RevealCard(finalCard);
+        var last=Zone(finalCard);
+        valid&=selected==StreetIndex.Zone&&PickZone(last.center)==finalCard&&
+            PickZone(last.center+Vector2.right*last.width)==-1&&PickZone(Zone(1).center)!=1;
         Press(StreetIndex.Empire);Press(goButton);
         valid&=World==StreetIndex.Empire&&sharedStreet[0].sharedMaterial==usualSkin;
         valid&=Shader.GetGlobalVector("_MarshLeft")==Vector4.zero&&Shader.GetGlobalVector("_MarshRight")==Vector4.zero;

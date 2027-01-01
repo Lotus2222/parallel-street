@@ -26,8 +26,12 @@ public static partial class BuildLane
         int k=id==3?clayBrick:stuccoMX;
         float front=id==4?-2.064f:-1.426f;
         float y=.162f;
-        Panel(-a,a,-1,y+2.91f,front,6.74f,c,k);
-        Panel(-a,a,-1,.347f,.01f,1.57f,obsidian,lava);
+        float roof=3.08f+floors*2.831f;
+        // The adjacent lots end at ±a. Key the rear wall into its neighbour
+        // and run the stone plinth and drip edges a little farther each time.
+        // No two storeys or party walls expose a common end face.
+        Panel(-a-.035f,a+.035f,-1,roof,front,6.752f,c,k);
+        Panel(-a-.016f,a+.016f,-1,.347f,.01f,1.57f,obsidian,lava);
         float entry=side==1?-a+1.518f:a-1.518f;
         Panel(entry-1.21f,entry+1.21f,.345f,3.21f,-.62f,1.79f,0xbd6c43);
         MxDoor(entry,.347f,-.621f,1.384f,2.359f,id==4?0x365c5d:0x603929);
@@ -48,14 +52,13 @@ public static partial class BuildLane
         }
         for(int level=0;level<floors;level++){
             y=3.08f+level*2.831f;
-            Panel(-a,a,y,y+2.895f,front,6.752f,c,k);
-            Panel(-a,a,y,y+.19f,.084f,2.231f,marfil);
-            Panel(-a,-a+.223f,y,y+2.84f,0,2.26f,c,k);
-            Panel(a-.223f,a,y,y+2.84f,0,2.22f,c,k);
+            Panel(-a-.053f,a+.053f,y,y+.19f,.084f,2.231f,marfil);
+            Panel(-a+.022f,-a+.223f,y+.168f,y+2.853f,0,2.26f,c,k);
+            Panel(a-.223f,a-.022f,y+.168f,y+2.853f,0,2.22f,c,k);
             bool blinds=(id+level)%3==0;
             MxWindow(mid,y+1.482f,front,width-3.968f,2.349f,5,iron,true);
             MxWindow(entry,y+1.62f,front,1.629f,1.556f,2,iron,false);
-            Panel(entry+side*1.24f-.087f,entry+side*1.24f+.087f,y+.09f,y+2.937f,-.095f,2.11f,marfil);
+            Panel(entry+side*1.24f-.087f,entry+side*1.24f+.087f,y+.168f,y+2.853f,-.095f,2.11f,marfil);
             if(blinds)Celosia(entry-1.08f,y+.181f,-.24f,6,7,.36f,id==4?almagre:marfil,id!=1);
             else{
                 for(int i=0;i<5;i++)B(entry-.832f+i*.416f,y+1.494f,-.561f,.096f,2.682f,1.07f,marfil,stuccoMX);
@@ -71,51 +74,69 @@ public static partial class BuildLane
             B(mid,y+1.16f,-.098f,w,.059f,.062f,iron,metal);
             if((id+level)%3==1)Vine(mid+1.91f,y+1.102f,-.146f,.792f,0xc93739);
             if(id==2&&level==0||id==3&&level==1){
-                Wire(new V(mid-3.15f,y+2.33f,-.519f),new V(mid+3.211f,y+2.41f,-.506f),.132f,.008f);
+                // Anchor both ends to the actual balcony piers. Pin every fold
+                // to the same sag curve as the wire, even as the lower edge moves.
+                float left=side==1?entry+1.324f:-a+.221f;
+                float right=side==1?a-.221f:entry-1.324f;
+                V start=new V(left,y+2.33f,-.519f),end=new V(right,y+2.41f,-.506f);
+                V Line(float x){
+                    float t=(x-left)/(right-left);
+                    return V.Lerp(start,end,t)-V.up*(4*t*(1-t)*.132f);
+                }
+                Wire(start,end,.132f,.008f);
                 for(int j=0;j<4;j++){
                     float x=mid-1.862f+j*.838f;
-                    float h=R(.688f,1.09f),top=y+2.231f+.014f*(x-mid)*(x-mid)+.013f*(x-mid);
+                    float h=R(.688f,1.09f);
                     int cloth=Pick(0xe9e7da,0x8aaeb6,0xdf8856,0x68879e);
+                    foreach(float u in new[]{x-.241f,x+.241f}){
+                        V clip=Line(u);
+                        B(clip.x,clip.y-.009f,clip.z+.011f,.019f,.085f,.028f,0xd09857,cedar);
+                    }
+                    V Hem(int i)=>Line(x+(i-4)*.08f)+new V(0,-h,.051f+.045f*(i%2));
                     for(int i=0;i<8;i++){
-                        float dx=(i-4)*.08f;
-                        Quad(new V(x+dx,top,-.511f),new V(x+dx+.08f,top,-.511f),
-                            new V(x+dx+.08f,top-h,-.46f+.045f*((i+1)%2)),new V(x+dx,top-h,-.46f+.045f*(i%2)),cloth,fabric,default,.97f);
+                        V l=Line(x+(i-4)*.08f),r=Line(x+(i-3)*.08f);
+                        int first=pts.Count;
+                        Quad(l,r,Hem(i+1),Hem(i),cloth,fabric,default,.97f);
+                        ids[first]=ids[first+1]=new Vector2(fabric,0);
                     }
                 }
             }
         }
-        float roof=y+2.84f;
-        Panel(-a,a,roof,roof+.222f,.215f,8.029f,marfil);
-        Panel(-a,a,roof+.21f,roof+.62f,-.2f,.224f,c,k);
+        Panel(-a-.081f,a+.081f,roof-.012f,roof+.222f,.215f,8.56f,marfil);
+        Panel(-a-.01f,a+.01f,roof+.21f,roof+.62f,-.2f,.224f,c,k);
         Panel(-a+.536f,-a+3.094f,roof+.21f,roof+2.451f,-2.61f,3.06f,c,k);
         Tinaco(new V(a-1.71f,roof+.222f,-1.437f),.88f,true);
-        if(id==3)AgavePot(3.41f,-.26f,.524f,1.023f,0x9f4935);
+        if(id==3)AgavePot(3.21f,.461f,1.023f,0x9f4935);
         Finish();
     }
     static void OpenStair(){
         Lot("exterior stair",1,26.15f);
         Panel(-5.15f,5.15f,-1,7.54f,-2.36f,6.1f,0xd68333);
-        Panel(-5.15f,-3.63f,-1,7.54f,-.831f,2.22f,0x1d6093);
-        Panel(3.61f,5.15f,-1,4.994f,-.593f,2.61f,marfil);
-        Panel(-5.15f,5.15f,-1,-.024f,.028f,2.61f,obsidian,lava);
-        Panel(-3.63f,-1.37f,2.99f,3.217f,-.129f,2.6f,marfil);
+        Panel(-5.116f,-3.63f,-1,7.68f,-.831f,2.22f,0x1d6093);
+        Panel(3.61f,5.116f,-1,4.994f,-.593f,2.61f,marfil);
+        Panel(-5.141f,5.141f,-1,-.024f,.028f,2.61f,obsidian,lava);
+        Panel(-3.655f,-1.37f,2.99f,3.217f,-.129f,2.6f,marfil);
         MxDoor(-2.55f,3.218f,-2.36f,1.312f,2.48f,0x334642);
         MxDoor(-2.626f,-.024f,-2.36f,1.264f,2.48f,0x844726);
         Sconce(-1.751f,2.08f,-2.36f);
         LetterSlot(-1.751f,1.135f,-2.36f);
         MxWindow(.975f,4.613f,-2.36f,3.224f,1.917f,3,iron,true);
         MxWindow(-.463f,.816f,-2.36f,1.207f,.876f,2,iron,false);
-        AgavePot(-.645f,-.013f,-.481f,.848f,0xa94e31);
+        AgavePot(-.645f,-.481f,.848f,0xa94e31);
         Panel(-3.61f,3.56f,5.899f,6.127f,-.12f,2.39f,marfil);
         for(int j=0;j<18;j++){
             float x=3.427f-j*.274f;
-            float y=-.024f+(j+1)*.18f;
-            B(x,y-.143f,-.935f,.278f,.291f,1.437f,0xdfb090,cantera);
+            float y=Mathf.Lerp(-.024f,3.217f,(j+1)/18f);
+            B(x,y-.143f,-.935f,.274f,.286f,1.437f,0xdfb090,cantera);
         }
         // A solid red diagonal traces the stair pitch. The gallery has a thin black rail.
         V a=new V(3.56f,.41f,-.221f),b=new V(-1.372f,3.65f,-.221f);
         V height=V.up*.511f,thick=V.forward*.104f;
         Box((a+b)/2,(a-b)/2,height,thick,0xc44029,stuccoMX);
+        // A hardwood cap follows the diagonal. A second stringer carries
+        // the exposed rear edges of the steps instead of leaving them floating.
+        Box((a+b)/2+V.up*.535f,(a-b)/2,V.up*.026f,V.forward*.119f,0x7d452d,cedar);
+        Box((a+b)/2+new V(0,-.65f,-1.311f),(a-b)/2,V.up*.136f,V.forward*.096f,marfil,stuccoMX);
         for(int j=0;j<11;j++)B(-3.56f+.217f*j,3.707f,-.196f,.024f,.991f,.024f,iron,metal);
         B(-2.50f,4.219f,-.203f,2.26f,.043f,.051f,iron,metal);
         Panel(3.816f,4.96f,4.99f,6.89f,-.63f,.217f,marfil);
@@ -127,12 +148,22 @@ public static partial class BuildLane
         Begin("MX garden spring",-5.14f,Walk.BasinLevel,38,90);
         Panel(-5.56f,5.7f,-2,5.52f,0,3.6f,0xe9a129);
         Panel(-5.55f,-3.767f,-2,7.2f,1.34f,4.5f,0xc93758);
-        Panel(4.51f,5.7f,-2,6.34f,.84f,3.97f,0xc93758);
+        Panel(4.51f,5.675f,-2,6.34f,.84f,3.97f,0xc93758);
         Panel(-3.77f,4.52f,-1.36f,-.31f,2.49f,2.52f,0x187d83,azulejo);
         Panel(-3.81f,4.57f,-1.637f,.083f,2.619f,.239f,obsidian,lava);
         Panel(-3.81f,4.57f,.078f,.145f,2.64f,.284f,0x826a58,cantera);
         for(float x=-3.8f;x<4.55f;x+=8.29f)B(x,-.444f,1.26f,.217f,1.17f,2.61f,0x675542,lava);
-        Panel(-3.77f,4.52f,.056f,.187f,.213f,.214f,0xab511f,azulejo);
+        // Set the glazed skirting into the pool, with no air gap below it.
+        Panel(-3.77f,4.52f,-.12f,.187f,.213f,.214f,0xab511f,azulejo);
+        V sun=new V(0,3.479f,.048f);
+        Tube(sun-V.forward*.062f,sun,.939f,0x153969,stuccoMX,64,-1,true);
+        Tube(sun,sun+V.forward*.014f,.883f,0xf8e4ba,stuccoMX,64,-1,true);
+        MxCompass(sun+V.forward*.018f,.795f,12);
+        for(int j=0;j<24;j++){
+            float a=j*Mathf.PI/12;
+            V rivet=sun+new V(Mathf.Cos(a)*.854f,Mathf.Sin(a)*.854f,.012f);
+            Tube(rivet,rivet+V.forward*.014f,.017f,azul,stuccoMX,8,-1,true);
+        }
         Panel(-.32f,.32f,1.99f,2.421f,.009f,.22f,obsidian,lava);
         B(0,2.092f,.454f,.381f,.089f,.964f,0x66462a,metal);
         for(int j=-1;j<=1;j+=2)B(.169f*j,2.171f,.456f,.039f,.105f,.954f,bronze,metal);
@@ -140,7 +171,7 @@ public static partial class BuildLane
         Panel(3.27f,4.48f,-.41f,.298f,1.459f,1.482f,0x7c4728,lava);
         B(3.891f,.32f,.716f,1.03f,.093f,1.22f,0x665137,55);
         Cypress(new V(3.87f,.35f,.67f),6.32f,.593f);
-        AgavePot(-4.53f,-.838f,2.131f,1.124f,0x934f38);
+        AgavePot(-4.53f,2.131f,1.124f,0x934f38);
         Finish();
         Begin("MX reflecting basin",-5.14f,Walk.BasinLevel,38,90);
         group.gameObject.layer=29;
@@ -149,7 +180,7 @@ public static partial class BuildLane
         for(int i=0;i<17;i++){
             V Sheet(float j,int side){
                 float f=j/17f;
-                return new V(side*(.145f-.089f*f),2.175f-2.215f*f*f,.934f+.296f*f);
+                return new V(side*(.1495f-.0935f*f),2.1785f-2.2185f*f*f,.942f+.288f*f);
             }
             Quad(Sheet(i,-1),Sheet(i,1),Sheet(i+1,1),Sheet(i+1,-1),0xacdbc7,stream);
         }

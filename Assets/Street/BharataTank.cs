@@ -21,7 +21,7 @@ public sealed class BharataTank : MonoBehaviour {
             properties=new MaterialPropertyBlock();
             view=new RenderTexture(768,432,24,RenderTextureFormat.ARGB32){
                 name="Bharata tank",hideFlags=HideFlags.HideAndDontSave,
-                wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Bilinear
+                useMipMap=true,autoGenerateMips=true,wrapMode=TextureWrapMode.Clamp,filterMode=FilterMode.Trilinear
             };
             view.Create();
         }
@@ -29,6 +29,7 @@ public sealed class BharataTank : MonoBehaviour {
         busy=true;
         try{
             mirror.CopyFrom(src);mirror.enabled=false;
+            mirror.cullingMask=StreetReflection.Layers(mirror.cullingMask);
             mirror.depthTextureMode=DepthTextureMode.None;
             mirror.allowMSAA=false;mirror.allowHDR=false;
             mirror.useOcclusionCulling=false;mirror.targetTexture=view;

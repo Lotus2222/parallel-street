@@ -8,7 +8,7 @@ public partial class Walk {
     const float PersonalSpace=3.12f;
     bool trailing,watchingBack,provokedAtCloseRange;
     float tailStop,catchAt,glanceUntil,tailStride,shadowHold,turnBeforeRush;
-    bool StreetBody=>!visitor.window&&!visitor.overhead&&visitor.foot.z> -12.9f&&visitor.foot.z<51.1f;
+    bool StreetBody=>!beyondRail&&!visitor.window&&!visitor.overhead&&visitor.foot.z> -12.9f&&visitor.foot.z<51.1f;
     bool caughtRunning,windowTail,quietCharge;
     float dashUntil,stepGap;
     const float CreepStep=.67f;

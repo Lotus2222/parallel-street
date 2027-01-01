@@ -100,29 +100,36 @@ public partial class Walk {
         V player=transform.position;
         V forward=Direction(eye.transform.forward);
         V across=V.Cross(V.up,forward)*side;
-        float lead=Clamp(V.Dot(velocity,forward),0,4.3f)*.68f;
+        float closing=Clamp(V.Dot(velocity,forward),0,4.3f);
+        float lead=closing*.68f;
         float best=-100;
-        for(int j=0;j<21;j++){
-            float ahead=10.1f-j*.446f;
+        // Cover the same near-side openings at walking and running pace.
+        // Predict the landing separately, so a sprint doesn't discard the
+        // very doorway the player is about to pass.
+        for(int j=0;j<42;j++){
+            float ahead=1.12f+closing*.19f+(41-j)*(.223f+closing*.012f);
+            if(best>=ahead+3.63f)break; // even a sheltered origin can't score higher
             V line=player+forward*ahead;
-            for(int k=0;k<10;k++){
-                V flank=line+across*(5.12f-.35f*k);
-                if(flank.z< -12.65f||flank.z>50.75f||Ground.Space(flank)<72)continue;
+            for(int k=0;k<15;k++){
+                V flank=line+across*(5.48f-.26f*k);
+                if(flank.z< -12.65f||flank.z>50.75f||Ground.Space(flank)<62)continue;
                 flank.y=Ground.Height(flank);
-                if(!AirRoom(flank,.23f)||!Concealed(flank)||!OnApproach(flank))continue;
+                if(InSight(flank+V.up*1.04f)||!AirRoom(flank,.23f)||!Concealed(flank)||!OnApproach(flank))continue;
+                bool recess=Ground.Space(flank+across*1.1f)<30||Ground.Space(flank-forward*1.05f)<34;
                 // Allow a landing on the opposite side but never through the player.
                 float cross=V.Dot(flank-player,across);
-                for(int m=0;m<3;m++){
-                    float z=Max(4.18f+lead,Min(7.35f+lead,ahead-.78f))+.45f*m;
-                    V goal=player+forward*z+across*(.48f-.63f*m);
+                for(int m=0;m<5;m++){
+                    float z=Max(4.18f+lead,Min(7.35f+lead,ahead-.78f))+.45f*(m%3);
+                    float lateral=m<3?.48f-.63f*m:1.08f;
+                    V goal=player+forward*z+across*lateral;
                     float d=Flat(goal-flank).magnitude;
                     if(d<1.65f||d>6.48f||cross<1.65f)continue;
-                    bool recess=Ground.Space(flank+across*1.1f)<30||Ground.Space(flank-forward*1.05f)<34;
                     float score=Min(5.8f,ahead)+(recess?2:0)-.44f*Abs(d-3.76f)+Dice(0,1.63f);
-                    if(score<=best||!EntryFloor(ref goal))continue;
+                    if(score<=best||Ground.Space(goal)<73)continue;
+                    goal.y=Ground.Height(goal);
                     var arc=new Flight{kind=Passage.Corner,from=flank,to=goal,
                         arch=Clamp(.084f*d,.24f,.49f),time=Clamp(.13f*d,.37f,.68f)};
-                    if(!SafeArc(arc))continue;
+                    if(z-closing*(.43f+arc.time)<2.58f||!OpenMouth(arc)||!EntryFloor(ref goal)||!SafeArc(arc))continue;
                     way=arc;best=score;
                 }
                 if(best>6.1f)return true;
@@ -171,7 +178,15 @@ public partial class Walk {
             a.skitter=chase==Chase.Low?accent:0;
             a.extend=.94f*Ease(.12f,1,u);a.hold=eye.transform.position;
         }
-        if(flight.kind==Passage.Crouch){
+        if(flight.kind==Passage.Corner){
+            // Leave the jamb shoulder-first and unfold only when the feet
+            // are close to the road. The outside arm trails the chest.
+            a.coil=(.54f+.26f*load)*(1-Ease(.02f,.48f,u));
+            a.fold=.46f*(1-Ease(.25f,.89f,u));
+            a.dive=.56f*fold;
+            a.turn=tiltInAir*.44f*fold;
+            a.bank=tiltInAir*.59f*fold;
+        }else if(flight.kind==Passage.Crouch){
             float release=1-Ease(0,.37f,u);
             a.coil=(.94f+.06f*load)*release;
             a.fold=.79f*release;a.tilt=.43f*release;

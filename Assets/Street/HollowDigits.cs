@@ -45,10 +45,12 @@ public sealed partial class HollowBody {
             if(ring>0)Join(n);
         }
     }
-    void BuildHand(int i,int s,string side,int palm,V hand){
+    void BuildHand(int i,int s,string side,int palm,V hand,bool packaged){
+        if(!packaged){
         Egg(palm,hide,hand-Y(.069f),.074f,.096f,.034f,20,-5*s);
         Egg(palm,flesh,hand+P(-s*.037f,-.068f,.024f),.042f,.063f,.024f,16,-24*s);
         Egg(palm,hide,hand+P(s*.041f,-.085f,.016f),.032f,.064f,.021f,14,12*s);
+        }
         for(int j=0;j<5;j++){
             bool thumb=j==0;
             float x=thumb?-.056f:(j-2.49f)*.0385f;
@@ -60,6 +62,7 @@ public sealed partial class HollowBody {
             int a=fingers[i,j]=Bone(name+" base",knuckle,palm);
             int b=middleJoint[i,j]=Bone(name+" hinge",pip,a);
             int c=endJoint[i,j]=Bone(name+" tip",dip,b);
+            if(packaged)continue;
             V baseTendon=hand+P(s*x*.38f,.028f,-.027f);
             Cord(palm,flint,.0054f,new[]{baseTendon,hand+P(s*x*.53f,-.039f,-.033f),
                 hand+P(s*x*.83f,-.088f,-.031f),knuckle-Z(r*.75f)},.61f,8);

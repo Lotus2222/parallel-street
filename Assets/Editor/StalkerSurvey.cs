@@ -71,6 +71,11 @@ public static partial class BuildLane {
                 if(uv!=null){
                     int tag=RoundToInt(uv[ix[i]].x);
                     if(world==StreetIndex.Sunrise&&tag==615)continue;
+                    if(world==StreetIndex.Arles&&Walk.ArlesDetail(tag))continue;
+                    if(world==StreetIndex.Spore&&Trio.Spore.Soft(tag))continue;
+                    if(world==StreetIndex.Pomegranate&&Trio.Nar.Soft(tag))continue;
+                    if(world==StreetIndex.Plain&&Plain.Detail(tag))continue;
+                    if(world==StreetIndex.Bastion&&Trio.Bastion.Soft(tag))continue;
                     if(world==StreetIndex.Shambhala&&Trio.Shambhala.Soft(tag))continue;
                     if(world==StreetIndex.Sunshower&&Trio.Sunshower.SoftPlant(tag))continue;
                     if(world==21&&(tag==219||tag==227)||tag==5&&(world==9||world==StreetIndex.Futuro)||
@@ -165,7 +170,7 @@ public static partial class BuildLane {
                 var geometry=new List<MeshFilter>(common);
                 geometry.AddRange(walk.BakeRoot(w-1).GetComponentsInChildren<MeshFilter>(true));
                 foreach(var m in geometry){
-                    if((w==StreetIndex.Moor||w==StreetIndex.Sunshower||w==StreetIndex.Shambhala)&&m.GetComponent<MeshRenderer>()==walk.streetPaving)continue;
+                    if((w==StreetIndex.Moor||w==StreetIndex.Sunshower||w==StreetIndex.Shambhala||w==StreetIndex.Pomegranate||w==StreetIndex.Bastion||w==StreetIndex.Spore)&&m.GetComponent<MeshRenderer>()==walk.streetPaving)continue;
                     var mesh=m.sharedMesh;
                     if(!mesh||!mesh.isReadable||!m.TryGetComponent<MeshRenderer>(out var r))continue;
                     if(r.sharedMaterial&&(r.sharedMaterial.shader.name=="Lane/Flurry"||r.sharedMaterial.shader.name=="Lane/Rain"))continue;
@@ -176,7 +181,7 @@ public static partial class BuildLane {
                     if(r.bounds.max.z< -14||r.bounds.min.z>100||r.bounds.min.x>limit||r.bounds.max.x< -limit)continue;
                     var v=mesh.vertices;var ix=mesh.triangles;var matrix=m.transform.localToWorldMatrix;
                     for(int i=0;i<v.Length;i++)v[i]=matrix.MultiplyPoint3x4(v[i]);
-                    var uv=w==StreetIndex.Shambhala||w==StreetIndex.Sunshower||w==StreetIndex.Sunrise||w==StreetIndex.Futuro||w==21||w==9||w==StreetIndex.Haifeng||w==StreetIndex.Moor?mesh.uv:null;
+                    var uv=w==StreetIndex.Spore||w==StreetIndex.Bastion||w==StreetIndex.Pomegranate||w==StreetIndex.Arles||w==StreetIndex.Shambhala||w==StreetIndex.Sunshower||w==StreetIndex.Sunrise||w==StreetIndex.Futuro||w==21||w==9||w==StreetIndex.Haifeng||w==StreetIndex.Moor?mesh.uv:null;
                     foreach(var part in parts)part.Collect(v,ix,r.bounds,uv?.Length==v.Length?uv:null,w);
                 }
                 air.Save(columns);

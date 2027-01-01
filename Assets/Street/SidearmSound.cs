@@ -6,11 +6,11 @@ using static UnityEngine.Mathf;
 // the latch and the spring locked to the motion, even at a low frame rate.
 public partial class Walk {
     enum Clack { Glove,Wire,Draw,Seat,Back,Forward,Fire,Street,Inside,Tunnel,Lock,Dry,Brass,Ink,Crash,Transfer,
-                 Mortar,Ring,Shard,Timber,Soil,Splash }
+                 Mortar,Ring,Shard,Timber,Soil,Splash,Swing,Thump,MagDrop,MagBounce }
     AudioClip[] mechanics;
     AudioSource[] events3D;
     int emitter;
-    static AudioClip MachineClip(Clack soundId){
+    AudioClip MachineClip(Clack soundId){
         int k=(int)soundId;
         const int hz=44100;
         var rng=new System.Random(42473+k*417);
@@ -35,6 +35,54 @@ public partial class Walk {
             Pop(at+.006f,.04f,.15f*gain,176*key,1550,.61f);
         }
         switch(soundId){
+            case Clack.Swing:{
+                // The sleeve brightens with the accelerating fist, then trails off.
+                float air=0,cloth=0,low=0;
+                for(int i=0;i<hz*.176f;i++){
+                    float t=(float)i/hz;
+                    float speed=SmoothStep(0,1,t/.066f)*SmoothStep(1,0,(t-.066f)/.11f);
+                    float cut=.045f+.126f*speed;
+                    air+=cut*((float)rng.NextDouble()*2-1-air);
+                    cloth+=cut*(air-cloth);
+                    low+=.023f*(cloth-low);
+                    x[i]=speed*(cloth-low);
+                }
+                break;
+            }
+            case Clack.Thump:
+                Pop(0,.006f,.64f,285,4800,.15f,135);
+                Pop(.001f,.029f,1.12f,89,940,.69f,104);
+                Pop(.005f,.019f,.49f,145,1860,.33f,33);
+                break;
+            case Clack.MagDrop:{
+                // Base plate, short hollow body, then a little play in the follower.
+                // The flight simulation supplies the actual bounce.
+                Pop(0,.004f,.82f,752,5800,.31f,195);
+                Pop(.0006f,.021f,.88f,214,1080,.68f,83);
+                Pop(.001f,.013f,.44f,494,2230,.6f,61);
+                Pop(.003f,.022f,.22f,1671,5300,.86f);
+                Pop(.013f,.005f,.31f,982,5100,.43f);
+                Pop(.029f,.008f,.25f,886,4500,.48f);
+                Pop(.038f,.012f,.135f,2048,4580,.84f);
+                Pop(.057f,.005f,.093f,1037,3100,.47f);
+                // Slow and damp the recorded catch without altering the reload cue.
+                var latch=mechanics[(int)Clack.Seat];
+                var take=new float[latch.samples];
+                latch.GetData(take,0);
+                float edge=0;
+                for(int i=0;i<hz*.134f;i++){
+                    float pos=i*.79f;
+                    int j=(int)pos;
+                    edge+=.5f*(Lerp(take[j],take[j+1],pos-j)-edge);
+                    x[i]+=.8f*edge*Min(1,i*.04f)*(1-SmoothStep(0,1,(i/(float)hz-.044f)/.09f));
+                }
+                break;
+            }
+            case Clack.MagBounce:
+                Pop(0,.003f,.81f,934,4300,.32f);
+                Pop(.001f,.011f,.75f,362,1560,.62f,51);
+                Pop(.004f,.009f,.24f,1128,3130,.53f);
+                break;
             case Clack.Mortar:
                 Pop(0,.013f,1.12f,258,6250,.24f,190);
                 Pop(.003f,.036f,.47f,134,1390,.35f);
@@ -207,7 +255,7 @@ public partial class Walk {
         Resources.UnloadAsset(bank);
     }
     void PrepareMechanics(){
-        mechanics=new AudioClip[(int)Clack.Splash+1];
+        mechanics=new AudioClip[(int)Clack.MagBounce+1];
         LoadReports();
         LoadHandling();
         for(int j=0;j<mechanics.Length;j++)if(!mechanics[j])mechanics[j]=MachineClip((Clack)j);
@@ -230,7 +278,7 @@ public partial class Walk {
         if(events3D==null)return;
         foreach(var a in events3D)if(a)a.mute=sound.Muted;
     }
-    void ClickAt(Clack id,V p,float gain,float delay=0){
+    void ClickAt(Clack id,V p,float gain,float delay=0,bool shot=false){
         // Rapid pairs overlap. Reuse a silent source before cutting off a
         // distant return or a casing scheduled to land on the pavement.
         int index=emitter++%events3D.Length;
@@ -241,11 +289,14 @@ public partial class Walk {
         bool source=id==Clack.Fire;
         a.pitch=source?1:1+(id==Clack.Brass?.092f:.019f)*Sin(emitter*5.9f);
         a.spatialBlend=source?.53f:((p-eye.transform.position).sqrMagnitude<.48f?.36f:.87f);
-        a.volume=gain*sound.Steps;
+        // 100% matches the original default. Keep headroom all the way to
+        // 150%, independently of the footstep fader.
+        a.volume=gain*(shot?.65f*Lens.gunVolume*.01f:sound.Steps);
         a.clip=mechanics[(int)id];
         sampleCue?.Invoke(a,delay);
         if(delay<=0)a.Play();else a.PlayDelayed(delay);
     }
+    float MagazineFloorGain(V point)=>Sqrt(SummerSound.CaseGain(World==Unlisted?Worlds+1:World,point));
     void SoundImpact(SurfaceHit hit){
         var cue=hit.kind switch {
             SurfaceKind.Glass=>Clack.Shard,SurfaceKind.Metal=>Clack.Ring,
@@ -268,7 +319,7 @@ public partial class Walk {
         Clack echo=under?Clack.Tunnel:roof?Clack.Inside:Clack.Street;
         mechanics[(int)Clack.Fire]=reports[reportIndex];
         reportIndex=(reportIndex+3)%reports.Length;
-        ClickAt(Clack.Fire,t.TransformPoint(.12f,-.05f,.64f),.91f);
+        ClickAt(Clack.Fire,t.TransformPoint(.12f,-.05f,.64f),.91f,shot:true);
         // Street reflections remain fixed in the city when the listener
         // turns. The nearer wall responds sooner and more clearly.
         void Return(int side,float gain,float delay){
@@ -276,12 +327,12 @@ public partial class Walk {
             float d=Physics.Raycast(origin,axis,out var wall,12,Physics.DefaultRaycastLayers,QueryTriggerInteraction.Ignore)
                 ?Clamp(wall.distance,.74f,9):6.6f;
             ClickAt(echo,origin+axis*Min(d,3)+V.forward*(side*.6f),
-                gain*Lerp(1.15f,.61f,InverseLerp(1,8,d)),delay+.0058f*d);
+                gain*Lerp(1.15f,.61f,InverseLerp(1,8,d)),delay+.0058f*d,true);
         }
         Return(1,.32f,0);Return(-1,.218f,under?.038f:.013f);
         bool empty=cargo.rounds==0;
-        ClickAt(empty?Clack.Lock:Clack.Forward,t.TransformPoint(.22f,-.12f,.47f),empty?.405f:.31f,empty?.025f:.032f);
+        ClickAt(empty?Clack.Lock:Clack.Forward,t.TransformPoint(.22f,-.12f,.47f),empty?.405f:.31f,empty?.025f:.032f,true);
         V casing=origin+t.right*(1.05f+.21f*Sin(cargo.rounds*2.48f))-V.up*1.36f;
-        ClickAt(Clack.Brass,casing,.127f*SummerSound.CaseGain(World,casing),.394f+.043f*Cos(cargo.rounds*5.22f));
+        ClickAt(Clack.Brass,casing,.127f*SummerSound.CaseGain(World,casing),.394f+.043f*Cos(cargo.rounds*5.22f),true);
     }
 }

@@ -14,10 +14,10 @@ public static partial class BuildLane
             float z=53.65f+row*3.454f,y=-4.32f-row*1.87f;
             for(int i=0;i<11;i++){
                 float t=y-(i+1)*.17f;
-                B(3.43f,t-.729f,z+.134f+i*.268f,3.23f,1.458f,.273f,0xc59872,cantera);
+                B(3.43f,t-.729f,z+.134f+i*.268f,3.23f,1.458f,.268f,0xc59872,cantera);
                 B(3.43f,t-.046f,z+.275f+i*.268f,3.22f,.081f,.037f,0x8f745c);
             }
-            B(3.43f,y-2.02f,z+3.205f,3.23f,.3f,.514f,0xb48c6e,cantera);
+            B(3.43f,y-2.02f,z+3.201f,3.23f,.3f,.506f,0xb48c6e,cantera);
             foreach(float x in new[]{1.994f,4.89f}){
                 V a=new V(x,y+.718f,z+.09f),b=new V(x,y-1.05f,z+2.906f);
                 Edge(a,b,.052f,iron);
@@ -175,7 +175,9 @@ public static partial class BuildLane
         Finish(false);
         // Shifted apartment wings on pilotis. Each pair turns away from a common core.
         Superblock("Red north",-29,119,17,9,0xb76943,9);
-        Superblock("Red return",-57,119,-19,9,0xb96c43,9);
+        // Stop the return wing at the red stair core instead of carrying
+        // the balconies through the first two bays of the other facade.
+        Superblock("Red return",-62.3f,119.5f,-19,9,0xb96c43,9,-.27f);
         Superblock("Ocre",35,133,-24,9,0xe2a33e,8);
         Superblock("Ocre return",62,133,25,8,0xe9924c,8);
         Superblock("Orchard",-82,162,-12,11,0xb14e35,11);
@@ -186,11 +188,19 @@ public static partial class BuildLane
             float top=new[]{22.71f,32.74f,36.44f,39.27f}[j],w=new[]{13.36f,9.9f,7.6f,4.34f}[j];
             float bottom=new[]{-14f,22.71f,32.74f,36.44f}[j];
             B(0,(bottom+top)/2,0,w,top-bottom,w*.88f,0x365668,district);
-            for(float y=top;y>bottom;y-=1.829f)B(0,y,0,w+.34f,.352f,w*.88f+.34f,0xd4c2a1,district);
-            for(int i=-4;i<=4;i++){
-                float y=(bottom+top)/2;
-                B(i*w*.125f,y,-w*.44f,.124f,top-bottom,.36f,0xb08c68,district);
-                B(-w*.5f,y,i*w*.11f,.32f,top-bottom,.12f,0xb08c68,district);
+            // The original mullions projected through the spandrel bands by
+            // 10 mm. Leave a continuous overhang on both street-facing sides.
+            int floors=Mathf.RoundToInt((top-bottom)/1.83f);
+            for(int level=1;level<=floors;level++){
+                float y=Mathf.Lerp(bottom,top,(float)level/floors);
+                float lip=level==floors?.68f:.51f;
+                B(0,y,0,w+lip,.32f,w*.88f+lip,0xd4c2a1,district);
+            }
+            int bays=8-j;
+            for(int i=0;i<=bays;i++){
+                float u=(float)i/bays-.5f,y=(bottom+top)/2;
+                B(u*w,y,-w*.44f,i==bays?.276f:.124f,top-bottom,.276f,0xb08c68,district);
+                if(i>0)B(w*.5f,y,u*w*.88f,.276f,top-bottom,.12f,0xb08c68,district);
             }
         }
         Tube(V.up*39,V.up*51.99f,.425f,0x413c41,district,8,.049f);
@@ -246,8 +256,8 @@ public static partial class BuildLane
             B(x,y+.724f,front+.085f,w+.049f,.133f,.391f,Tone(c,.86f),district);
         }
     }
-    static void Superblock(string label,float x,float z,float rot,int floors,int infill,int bays){
-        Begin("MX "+label,x,-11.82f,z,rot);
+    static void Superblock(string label,float x,float z,float rot,int floors,int infill,int bays,float rise=0){
+        Begin("MX "+label,x,-11.82f+rise,z,rot);
         float width=bays*3.44f,h=floors*2.91f;
         B(0,h*.5f+2.75f,0,width,h,9.74f,infill,district);
         B(-width*.5f+1.76f,h*.5f+1.49f,-.83f,3.58f,h+5.39f,11.81f,Tone(infill,.89f),district);

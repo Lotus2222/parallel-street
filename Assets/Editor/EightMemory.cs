@@ -95,31 +95,33 @@ public static partial class BuildLane
             for(int j=-2;j<=2;j++){
                 float x=j*2.28f;
                 if(j==0){Entry(1,a,0,0xf7b887);continue;}
+                if(h>6)CirclePane(x,5.54f,.066f,.67f,0x65668b,pane);
                 if(a%2!=0&&j==1){
-                    B(2.734f,2.608f,.167f,1.965f,.46f,.089f,paper,tiles);
-                    for(int l=0;l<4;l++)B(2.734f,2.469f+.092f*l,.217f,1.742f,.038f,.066f,0x42647a,rail);
+                    B(2.734f,2.662f,.082f,1.965f,.388f,.174f,paper,tiles);
+                    for(int l=0;l<4;l++)B(2.734f,2.53f+.086f*l,.175f,1.742f,.038f,.066f,0x42647a,rail);
                     continue;
                 }
-                Orbital.Panel(x,1.44f,.139f,1.72f,2.77f,.207f,.83f,porcelain,wall);
-                Orbital.Panel(x,1.381f,.249f,1.43f,2.55f,.115f,.705f,j==1?0xffefa5:0x6375a5,j==1?glow:pane);
-                B(x,1.3f,.338f,.051f,2.44f,.066f,paper,rail);
-                B(x,1.63f,.335f,1.46f,.052f,.069f,paper,rail);
-                if(h>6)CirclePane(x,5.54f,.066f,.67f,0x65668b,pane);
+                // A common spring line, with the lower lip clear of the uphill pavement.
+                Orbital.Panel(x,1.69f,.111f,1.72f,2.45f,.264f,.83f,porcelain,wall);
+                Orbital.Panel(x,1.69f,.249f,1.43f,2.19f,.115f,.705f,j==1?0xffefa5:0x6375a5,j==1?glow:pane);
+                B(x,1.69f,.328f,.051f,2.23f,.062f,paper,rail);
+                B(x,1.63f,.337f,1.46f,.052f,.071f,paper,rail);
             }
             B(0,3.4f,.37f,11.73f,.266f,1.43f,paper,wall);
-            if(a%3!=2)for(int j=0;j<14;j++){
+            if(a%3!=2)for(int j=0;j<12;j++){
                 V p=At(-4+j*.47f,h+.12f+j*.32f,-1);
-                B(p.x,p.y,p.z,.472f,.328f,1.78f,0xfff0cb,wall);
+                B(p.x,p.y,p.z,.47f,.38f,1.78f,0xfff0cb,wall);
+                B(p.x-.204f,p.y+.197f,p.z,.057f,.017f,1.762f,0xf39988,rail);
                 B(p.x,p.y+.66f,-.12f,.039f,1.19f,.04f,0xe88081,rail);
                 if(j>0)Edge(p+At(-.47f,.93f,.88f),p+At(0,1.25f,.88f),.056f,0xe88081);
             }
             if(a%3!=2){
-                B(2.22f,h+4.3f,-1,2.51f,.271f,1.97f,0xfff0cb,wall);
-                B(2.22f,h+6.01f,-1,2.11f,3.17f,.205f,paper,wall);
-                B(2.22f,h+5.94f,-.879f,1.79f,2.931f,.063f,0xffefa9,glow);
-                Pod(At(1.6f,h+5.75f,-.761f),.094f,.094f,.086f,antique,brass,9);
+                B(2.66f,h+3.98f,-1,2.51f,.338f,1.97f,0xfff0cb,wall);
+                B(2.66f,h+5.72f,-1,2.11f,3.17f,.205f,paper,wall);
+                Orbital.Panel(2.66f,h+5.68f,-.879f,1.79f,2.931f,.063f,.143f,0xffefa9,glow);
+                Pod(At(2.04f,h+5.47f,-.761f),.094f,.094f,.096f,antique,brass,9);
+                BathClock(At(2.66f,h+6.32f,-.851f),.466f,1);
             }
-            if(a%3!=2)Loop(At(-1.61f,1.19f,.593f),V.right*.479f,V.up*.479f,.119f,a%2==0?0xff8940:0xeb5779);
         }
     }
 }

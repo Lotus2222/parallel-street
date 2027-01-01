@@ -42,6 +42,12 @@ float3 poolSurface(float3 p,float3 E,float2 screen,float sh,float d){
     float spec=.196+.59*pow(1.-saturate(E.y),3);
     float3 c=lerp(float3(.062,.478,.487)*(.51+.57*sh+.19*drift.y),reflected,spec);
     float foam=1-smoothstep(.026,.207,rad+.097*drift.x);
+    float2 uv=(p.xz+.038*drift)/.154;
+    float joint=max(gridLine(uv.x,.021),gridLine(uv.y,.021));
+    float glaze=h(floor(uv));
+    float arc=sin(uv.x*.638+drift.y+t*.39)+cos(uv.y*.971+drift.x-t*.68);
+    float light=1.-smoothstep(.018,.114+fwidth(arc),abs(arc));
+    c+=float3(.029,.088,.071)*(glaze-.51-joint+.91*light)*(1.-spec)*saturate(1.-d*.081);
     c+=.73*foam+.142*crest+.108*drift.x;
     return c;
 }
@@ -72,7 +78,13 @@ float4 highland(float3 p,float3 N,float3 E,float3 L,float3 base,float2 uv,float2
         float coat=.124*low+.068*grain+.113*speck+.029*streak;
         float faded=atGrade*(.159-.1*low-.093*streak);
         base*=1.+coat-faded*side;
-        if(k==47)base*=1.-max(gridLine(uv.x/.154,.014),gridLine(uv.y/.154,.014))*.19;
+        if(k==47){
+            float2 q=uv/.154;
+            float joint=max(gridLine(q.x,.021),gridLine(q.y,.021));
+            float glaze=h(floor(q));
+            base*=1.+.112*(glaze-.5)-.19*joint;
+            base+=float3(.061,.087,.101)*pow(1.-saturate(dot(N,E)),2)*(1.-joint);
+        }
         ao*=1.-.085*down;
     }
     [branch]if(k==45)base*=basalt(uv,low,grain,d);
@@ -107,7 +119,13 @@ float4 highland(float3 p,float3 N,float3 E,float3 L,float3 base,float2 uv,float2
         float back=saturate(dot(-E,L));
         sky=float3(.57,.651,.713)+.137*N.y;
         beam=float3(.572,.536,.352)*(.269+.783*light)*sh;
-        if(k==52){sky+=.157;beam*=.71;}
+        if(k==52){
+            // Warmer tips at the edge of each jacaranda spray.
+            float light=saturate(.43+.52*N.y+.26*sh);
+            sky+=float3(.179,.144,.202);
+            beam*=.71;
+            base=lerp(base,float3(.849,.64,.994),.27*light*light*smoothstep(.26,.61,base.b-base.g+.2));
+        }
         base+=float3(.163,.115,.018)*back*back*sh;
     }
     float3 c=base*(sky+beam)*ao;

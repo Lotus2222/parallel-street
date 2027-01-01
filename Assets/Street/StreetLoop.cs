@@ -10,7 +10,7 @@ public partial class Walk
     int crossing;
 
     void ResetTravel(){
-        ClearPassage();ResetTaps();ResetHands();
+        InterruptHandling();ClearPassage();ResetTaps();ResetHands();
         ClearBlink();
     }
     void ClearBlink(){

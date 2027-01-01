@@ -18,6 +18,7 @@ Shader "Lane/Sunshower"{
    #define SS_SHADOW_MAP
    #include "ShowerCommon.cginc"
    #include "ShowerIndigo.cginc"
+   #include "StreetFootWater.cginc"
    struct v2f{
       float4 pos:SV_POSITION;float3 world:TEXCOORD0;float3 normal:TEXCOORD1;
       float2 tag:TEXCOORD2;float4 col:COLOR;float4 screen:TEXCOORD3;SHADOW_COORDS(4)
@@ -48,9 +49,9 @@ Shader "Lane/Sunshower"{
    float3 ssFog(float3 c,float3 p,float3 ray,float dist){
        float horizon=saturate(ray.y+.1);
        float veil=1.-exp(-max(0.,dist-1.)*.0062);
-       float3 light=lerp(float3(.416,.614,.689),float3(.736,.823,.909),smoothstep(72.,322.,dist));
+       float3 light=lerp(float3(.497,.589,.614),float3(.739,.793,.842),smoothstep(72.,322.,dist));
        float sun=pow(saturate(dot(ray,_ShowerSun)),5.);
-       light=lerp(light,float3(1.,.879,.596),.79*sun);
+       light=lerp(light,float3(.976,.892,.734),.737*sun);
        if(dist>47.){
            float fog=ssNoise(p.xz*.073+p.y*.037-float2(.058,.014)*_Time.y);
            veil+=.196*smoothstep(56.,123.,dist)*saturate((3.-p.y)*.063)*fog;
@@ -81,18 +82,49 @@ Shader "Lane/Sunshower"{
      float2 screen=i.screen.xy/max(.001,i.screen.w);
      float speck=ssNoise(plane*11.7);
      float spec=.083;
-     float3 shine=float3(1,.852,.591);
+     float3 shine=float3(1,.888,.734);
      float2 bump=0.;
      float wet=0.;
      float pool=0.;
      float3 glint=0.;
      [branch]if(k==503){
-         float2 uv=float2(plane.x*.673+p.y*.025,p.y*.32);
-         float3 bark=SS_MAP(_FellBark,uv);
-         raw*=.311+bark*1.58;
-         float growth=smoothstep(.44,.72,ssNoise(p.xz*2.36+p.y*1.6)*.62+.42*bark.g+.38-.094*abs(grade));
-         raw=lerp(raw,float3(.276,.37,.118)*(.44+bark.g),growth);
-         bump=(SS_MAP(_FellBarkN,uv).rg-.5)*.98;
+         // Wet sugi. Project the two faces in world space and blend around
+         // the trunk instead of switching planes halfway around a bevel.
+         float planeX=smoothstep(.26,.91,abs(N.x));
+         float2 drift=float2(ssNoise(p.xz*1.51+p.y*.39),ssNoise(p.zx*1.64-p.y*.57))-.5;
+         float2 run=p.xz+drift*.121;
+         float2 uvZ=float2(run.x*.496,p.y*.194);
+         float2 uvX=float2(run.y*.496+.374,p.y*.194);
+         float3 bark=lerp(SS_MAP(_FellBark,uvZ),SS_MAP(_FellBark,uvX),planeX);
+         float2 nZ=SS_MAP(_FellBarkN,uvZ).rg-.5;
+         float2 nX=SS_MAP(_FellBarkN,uvX).rg-.5;
+         float2 fibre=float2(dot(run,float2(.846,.576)),p.y);
+         float ridge=ssNoise(fibre*float2(17.,1.46))*.62+ssNoise(fibre*float2(42.,3.7))*.38;
+         float fine=ssNoise(fibre*float2(108.,9.12)+ridge*1.31);
+         float detail=1.-smoothstep(8.,24.,dist);
+         // Narrow longitudinal splits vary in width around older strips.
+         float2 r=run*float2(9.71,12.32)+float2(.34,-.27)*ridge;
+         float split=lerp(ssNoise(float2(r.x,p.y*.91)),ssNoise(float2(r.y,p.y*.94)),planeX);
+         float phase=split+.134*(fine-.5)+.287*(ridge-.5);
+         float cleft=(1.-smoothstep(.012,.125,abs(phase-.32)))*detail;
+         float edge=(1.-smoothstep(.0,.115,abs(phase-.208)))*detail;
+         float grain=dot(bark,float3(.316,.568,.116));
+         float raised=smoothstep(.29,.604,grain+.046*(fine-.5));
+         float foot=1.-smoothstep(.35,3.88,abs(grade));
+         float stain=ssNoise(p.xz*3.73+p.y*.77);
+         float growth=smoothstep(.547,.776,.37*stain+.21*grain+.128*speck+.426*foot);
+         // Warm heartwood survives at the torn ridges. Deep grooves hold water.
+         float3 wood=float3(1.,.683,.483)*raw.r;
+         wood*=(.273+1.313*grain+.237*(ridge-.5)+.126*(fine-.5))*(1.-.446*cleft);
+         wood*=1.-.127*foot-.096*stain;
+         wood+=float3(.043,.04,.036)*(raised+edge);
+         raw=lerp(wood,float3(.181,.207,.116)*(.414+.906*grain+.23*speck),growth*.713);
+         float3 normalDetail=lerp(float3(nZ.x,nZ.y,0),float3(0,nX.y,nX.x),planeX);
+         N=normalize(N+normalDetail*1.34);
+         spec=(.034+.139*raised+.081*edge)*(1.-.71*growth)*(1.-.72*cleft);
+         // Sky caught by wet, raised fibres even on the unlit side.
+         float sheen=.013+.049*pow(1.-saturate(dot(N,V)),2.);
+         raw+=float3(.877,.951,1.)*sheen*(.31+raised+edge)*saturate(.66+.92*N.y)*(1.-growth);
      }else if(k==501||k==513||k==515||k==526||k==527){
          float2 uv=plane*float2(1.17,.62);
          float3 grain=SS_MAP(_HFTimber,uv);
@@ -181,17 +213,24 @@ Shader "Lane/Sunshower"{
      N=normalize(N+(abs(N.y)>.62?float3(bump.x,0,bump.y):abs(N.x)>.56?float3(0,bump.y,bump.x):float3(bump.x,bump.y,0)));
      float diff=max(0,dot(N,L));
      float open=saturate(.67+.35*N.y)*(.78+.22*smoothstep(-.06,1.88,grade));
-     float3 amb=float3(.614,.765,.841)*open+float3(.095,.118,.059);
+     float3 amb=float3(.656,.746,.819)*open+float3(.089,.091,.071);
+     if(k==521||k==505||k==523)raw*=float3(.923,.852,.93);
+     if(k==500||k==517||k==521){
+         float moss=smoothstep(.054,.21,raw.g-raw.b);
+         raw=lerp(raw,dot(raw,float3(.265,.638,.097)).xxx*float3(.972,1.027,.903),moss*.266);
+     }
+     if(k==513)raw*=float3(.853,.898,1.008);
      if(plant){
          float green=saturate((raw.g-raw.r)*8.);
-         raw*=lerp(float3(.891,.793,.839),float3(.705,.649,.753),green);
-         raw.b+=.029*green;
+         raw*=lerp(float3(.863,.791,.832),float3(.69,.617,.701),green);
+         if(k==507)raw*=lerp(float3(.899,.924,1.022),float3(1.,.979,1.),green);
+         raw.b+=.032*green;
          float back=pow(saturate(dot(-V,L)),3.);
          diff=.43+.58*abs(dot(N,L))+.38*back;
          amb*=.82;
          spec=.14;
      }
-     float3 c=raw*(amb+float3(1.52,1.228,.686)*diff*sunlight);
+     float3 c=raw*(amb+float3(1.316,1.176,.882)*diff*sunlight);
      float fres=pow(saturate(1.-dot(N,V)),3.);
      if(dist<21.&&abs(p.x)<6.7&&grade<3.6&&k!=512)c+=ssPaperLight(p,grade,N)*(.114+raw*1.56);
      c+=shine*spec*sunlight*pow(saturate(dot(N,normalize(V+L))),49.);
@@ -203,7 +242,7 @@ Shader "Lane/Sunshower"{
      }
      if(k==512){
          float soft=pow(saturate(abs(dot(N,V))),.59);
-         c=raw*(.78+.49*soft+.12*sin(p.y*242.)+.067*ssNoise(plane*198.))+.023;
+         c=raw*(.729+.444*soft+.094*sin(p.y*242.)+.059*ssNoise(plane*198.))+.032;
          c+=soft*float3(.055,.082,.097);
          c*=lerp(.22,1.,Fixture(p));
      }
@@ -231,13 +270,17 @@ Shader "Lane/Sunshower"{
      }
      if(p.z>67.&&(k==505||k==500||plant))c=lerp(c,c*.721+float3(.019,.06,.044),smoothstep(67.,98.,p.z));
      [branch]if((k==517||k==518||k==500)&&N.y>.53&&abs(p.x)<3.58&&abs(grade)<.16&&_BelowStreet<.5&&_Survey<.5){
-         float2 jog=bump*.081+float2(N.x,N.z-.072)*.019;
+         float4 tread=treadWater(p,.12+.88*wet,27.);
+         float2 jog=bump*.081+float2(N.x,N.z-.072)*.019+tread.xy;
          float3 reflected=_WetImage.SampleLevel(sampler_WetImage,clamp(screen+jog,.003,.997),3.73-wet*3.12).rgb;
          float coat=(.064+.473*wet+fres*(.188+.401*wet))*smoothstep(.52,.95,N.y);
-         c=lerp(c,reflected*(.915+.074*wet),min(.835,coat));
-         c+=rip.z*float3(.223,.243,.269)+glint;
+         float bounce=dot(reflected,float3(.265,.638,.097));
+         c=lerp(c,lerp(bounce.xxx,reflected,.824)*(.89+.095*wet),min(.807,coat));
+         c=treadSheen(c+rip.z*float3(.223,.243,.269)+glint,tread);
      }
-     c=c-.664*max(c-.79,0.);
+     // Ease bright sunlit leaves and paper shades into the display range.
+     float3 over=max(c-.737,0.);
+     c-=over*over/(over+.287);
      return float4(ssFog(c,p,-V,dist),1.);
    }
    ENDCG

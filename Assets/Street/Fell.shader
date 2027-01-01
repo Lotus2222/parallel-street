@@ -65,6 +65,7 @@ Shader "Lane/Fell"{
    }
    float n(float2 p){return noiseF(p);}
    #include "Finish.cginc"
+   #include "StreetFootWater.cginc"
    float fb(float2 p){
       float f=noiseF(p)*.534;
       p=mul(float2x2(1.77,1.16,-1.16,1.77),p);
@@ -256,11 +257,12 @@ Shader "Lane/Fell"{
       [branch]if(paving&&_BelowStreet<.5&&_Survey<.5){
           float2 r=rings(p.xz*2.14,t)*s*(1.-smoothstep(3.,12.,d));
           float2 flows=float2(noiseF(p.xz*float2(22,3.3)-float2(0,t*1.91)),noiseF(p.xz*float2(26,1.83)-float2(0,t*1.12)))-.5;
-          float2 jog=float2(.012,.039)*(r+(1.-wet*.83)*(bump+.36*flows)+.056*flows);
+          float4 tread=treadWater(p,smoothstep(.10,.83,wet)*s,24.);
+          float2 jog=float2(.012,.039)*(r+(1.-wet*.83)*(bump+.36*flows)+.056*flows)+tread.xy;
           float3 image=streetReflection(p,R,2.7);
           if(_FellViews.x>.5&&p.z<61.)image=_WetImage.SampleLevel(sampler_WetImage,clamp(screen+jog,.002,.998),2.71+rough*.54-2.393*wet).rgb;
           c=lerp(c,image,(.061+.094*fres+wet*(.306+.379*fres))*(.667+.333*s));
-          c+=.154*length(r)*wet;
+          c=treadSheen(c+.154*length(r)*wet,tread);
       }
       if(k==418)c=WaterShade(p,E,screen,t,s,d)+.2*lightning;
       if(k==419)c=raw*(.633+.277*frac(i.kind.y*.62));

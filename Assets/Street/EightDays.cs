@@ -13,11 +13,11 @@ public partial class Walk
         }
     }
     static readonly Daylight[] days={
-        new Daylight(-.47f,-.48f,-1,0xffda9a,0x86aabc,0xafa19e,0xb78646,0x917d67,.0062f),
-        new Daylight(.31f,-1,.7f,0xffc5d8,0x7562bf,0xc6add4,0x675b69,0xf7dccd,.011f),
+        new Daylight(-.63f,-.85f,.37f,0x343f4e,0x0c1420,0x283440,0x647581,0x4e4f4d,.0013f),
+        new Daylight(.64f,-.93f,.79f,0xedd2ae,0x405663,0x999395,0xffcf91,0xad9079,.004f),
         new Daylight(-.44f,-1,.25f,0xc9d3d3,0x657987,0x9daaad,0x514f46,0x515962,.007f),
         new Daylight(.365f,-1,.542f,0xf9edd2,0x236c96,0x9ab3b7,0xaa8a5c,0xc6b589,.00438f),
-        new Daylight(.32f,-.82f,-1,0xb0c7bd,0x425b63,0x8d927d,0xa38448,0x68553c,.0087f),
+        new Daylight(.476f,-.86f,.627f,0xffebce,0x488bb8,0x8796a8,0xffdb9d,0xaa8f70,.0037f),
         new Daylight(-.37f,-.78f,-1,0xe8e8e8,0x787878,0xa2a2a2,0x929292,0x929292,.0041f),
         new Daylight(.168f,-1,-.29f,0x344548,0x536767,0x5e6770,0xe6a15f,0x636768,.017f),
         new Daylight(.14f,-.89f,.427f,0xb6d9ec,0x649bc3,0x132332,0x0c141c,0x202732,.0029f),
@@ -30,7 +30,9 @@ public partial class Walk
         new Daylight(.345f,-.465f,.939f,0xf7efe1,0x418ecc,0x86a4ae,0xffdc84,0x53594d,.0068f),
         new Daylight(.498f,-.691f,.972f,0xe2c8bd,0x235970,0x797987,0xffce83,0x876c51,.0035f),
         new Daylight(-.58f,-.53f,.71f,0x807781,0x4b5061,0x948279,0xf8d998,0x8d8583,.0015f),
-        new Daylight(.538f,-.556f,.87f,0xe2cfae,0x69b2cf,0x9db1b4,0xffdfa0,0xbc8960,.0031f),
+        new Daylight(-.48f,-.92f,-.29f,0xc6d1cd,0x97a8ae,0x919b99,0xa69f8f,0x626d67,.0021f),
+        new Daylight(-.37f,-.76f,.49f,0x26408b,0x142984,0x285db2,0x94beff,0x4e6dc8,.0025f),
+        new Daylight(.538f,-.556f,.87f,0x3959b2,0x0b1748,0x687eb6,0xbccbf1,0x746c78,.0016f),
     };
     void SetDay(int world){
         int id=world<StreetIndex.FirstExtra?0:1+StreetIndex.Style(world);
@@ -39,8 +41,12 @@ public partial class Walk
         else if(Shader.GetGlobalTexture("_DawnPaint"))Shader.SetGlobalTexture("_DawnPaint",null);
         FellAtmosphere(world);
         if(world==StreetIndex.Sunshower)LightSunshower();
+        if(world==StreetIndex.Pomegranate)LightNar();
+        if(world==StreetIndex.Bastion)LightFort();
         if(world==StreetIndex.Shambhala)LightRidge();
-        if(world==StreetIndex.Bharata)LightBharata();
+        if(world==StreetIndex.Gorge)LightGorge();
+        if(world==StreetIndex.Arles)LightArles();
+        if(world==StreetIndex.Matera)LightMatera();
         if(id==0)return;
         if(world==StreetIndex.Futuro&&streetPaving)streetPaving.enabled=false;
         if(world==StreetIndex.Haifeng)BindHaifeng();

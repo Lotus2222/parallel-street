@@ -39,6 +39,10 @@ public partial class Walk {
         Frame("Island",.65f,51.48f,9,1,34);
         Frame("Return",.54f,48.9f,185,-14,57);
         Frame("Sun",.26f,42.75f,200,-27,66);
+        Frame("Bark",-1.89f,36.29f,-60,-13,49);
+        Frame("Sapwood",1.8f,36.05f,62,-17,48);
+        Frame("Roots",1.63f,35.02f,52,12,43);
+        Frame("Trunks",-1.24f,41.03f,-36,-22,63);
     }
     IEnumerator SunshowerProof(string path){
         const int w=StreetIndex.Sunshower;

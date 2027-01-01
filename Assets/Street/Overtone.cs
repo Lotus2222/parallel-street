@@ -63,13 +63,12 @@ public partial class SummerSound {
             case 14:return (courtyard,.029f,.82f,18);
             case StreetIndex.Rail:return (rainKeys,.034f,.87f,40);
             case StreetIndex.Orchard:return (courtyard,.042f,.96f,3);
-            case StreetIndex.Forest:return (courtyard,.036f,.88f,24);
+            case StreetIndex.Bastion:return (courtyard,.036f,.88f,24);
             case StreetIndex.Haifeng:return (harbor,.034f,.96f,6);
             case StreetIndex.Futuro:return (rainKeys,.045f,1.045f,13);
             case StreetIndex.Sunrise:return (harbor,.036f,1.03f,19);
             case StreetIndex.Sunshower:return (courtyard,.04f,1.02f,9);
             case StreetIndex.Shambhala:return (courtyard,.037f,.81f,19);
-            case StreetIndex.Bharata:return (courtyard,.034f,.94f,2);
             // The Paris radio, industrial, marsh, strongly authored dark
             // ambiences and the unlisted street keep their own openings.
             default:return (null,0,1,0);
@@ -89,7 +88,7 @@ public partial class SummerSound {
         if(Sanctuary||walker.ClearScore)StillNight();else ClearInterference();
         var cue=Opening(world);
         entryPitch=cue.pitch;entryGain=cue.gain;scoreAge=0;
-        if(world==count){
+        if(world==count||world==StreetIndex.Gorge){
             foreach(var a in melodies){Silence(a);a.clip=null;}
             return;
         }

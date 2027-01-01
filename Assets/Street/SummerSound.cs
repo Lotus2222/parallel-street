@@ -59,7 +59,7 @@ public partial class SummerSound : MonoBehaviour
         for(int i=0;i<count;i++)atmos[i]=Sample("A"+StreetIndex.Recording(i+1).ToString("00"));
         decks[0]=Voice(true);decks[1]=Voice(true);
         for(int i=0;i<shoes.Length;i++)shoes[i]=Voice(false);
-        LoadSoles();LoadReceiver();
+        LoadSoles();LoadReceiver();LoadBastion();LoadGorge();
         thunder=Voice(false);thunder.clip=Sample("FellThunder");
         radio=Voice(false);radio.clip=Sample("Poste");
         ears=GetComponentInChildren<Camera>().transform;
@@ -71,6 +71,7 @@ public partial class SummerSound : MonoBehaviour
         int nextWorld=target==-1?count:target;
         if(nextWorld==world||nextWorld>count||nextWorld<1)return;
         if(world!=0)resumes[world-1]=decks[active].timeSamples;
+        if(world==StreetIndex.Plain&&plainTrain)plainTrain.Stop();
         if(world==StreetIndex.Paris){radio.Stop();radio.volume=0;heard=false;}
         if(world==StreetIndex.Zone){
             Shader.SetGlobalVector("_MarshLeft",Vector4.zero);
@@ -79,6 +80,15 @@ public partial class SummerSound : MonoBehaviour
         if(world==StreetIndex.Moor)thunder.Stop();
         if(world==StreetIndex.Shambhala||nextWorld==StreetIndex.Shambhala)RidgeSound(nextWorld==StreetIndex.Shambhala);
         if(world==StreetIndex.Sunshower||nextWorld==StreetIndex.Sunshower)ShowerSound(nextWorld==StreetIndex.Sunshower);
+        if(world==StreetIndex.Bastion||nextWorld==StreetIndex.Bastion)BastionSound(nextWorld==StreetIndex.Bastion);
+        bool crossingGorge=world==StreetIndex.Gorge||nextWorld==StreetIndex.Gorge;
+        if(crossingGorge){
+            // No outgoing crossfade in the empty reservoir. Discard both tails,
+            // including one from the previous world if Tab was tapped rapidly.
+            foreach(var a in decks){a.Stop();a.clip=null;a.volume=0;}
+            fade[0]=fade[1]=0;
+            GorgeVoices(nextWorld==StreetIndex.Gorge);
+        }
         world=nextWorld;
         ChooseScore();
         int slot=1-active;
@@ -100,6 +110,9 @@ public partial class SummerSound : MonoBehaviour
         float dt=Mathf.Min(.05f,delta);
         ReceiverLevels();MoveEcho();
         MixScore(dt);
+        if(world==StreetIndex.Plain)RailFreight(dt);
+        if(world==StreetIndex.Bastion)MixBastion();
+        if(world==StreetIndex.Gorge)MixGorge(dt);
         if(world==StreetIndex.Paris){
             Vector3 offset=cafe-ears.position;
             if(!heard&&offset.sqrMagnitude<49){radio.Play();heard=true;}
@@ -121,16 +134,21 @@ public partial class SummerSound : MonoBehaviour
     }
     float BedGain(int id,float z){
         float down=Mathf.SmoothStep(0,1,(z-30)/21);
+        if(id==StreetIndex.Gorge)return Air*Air*(.051f+.056f*Mathf.SmoothStep(0,1,(z-14)/25)+.046f*down);
         if(id==StreetIndex.Moor)return .132f*Air*Air*(.08f+.92f*tempest)*(.87f+.21f*down);
         if(id==StreetIndex.Shambhala)return .118f*Air*Air*(.861f+.47f*down);
         if(id==StreetIndex.Sunshower)return .097f*Air*Air*(.98f+.13f*down);
         if(id==StreetIndex.Haifeng)return .094f*Air*Air*(.91f+.15f*down);
         if(id==StreetIndex.Futuro)return .096f*Air*Air*(.82f+.61f*down);
         if(id==StreetIndex.Portico)return .064f*Air*Air*(.82f+.43f*down);
+        if(id==StreetIndex.Matera)return .084f*Air*Air*(.83f+.47f*down);
         if(id==StreetIndex.Zone)return .129f*Air*Air*(.886f+.31f*down);
         if(id==StreetIndex.Empire)return .083f*Air*Air*(.928f+down*.212f);
-        bool water=id==5||id==10||id==14||id==StreetIndex.Orchard||id==StreetIndex.Forest;
-        float space=water||id==StreetIndex.Rail?.79f+.33f*down:id==3||id==7||id==11||id==13?1-.27f*down:.93f;
+        if(id==StreetIndex.Pomegranate)return .096f*Air*Air*(.73f+.74f*down);
+        if(id==StreetIndex.Plain)return .11f*Air*Air*(.79f+.48f*Mathf.InverseLerp(-11,51,z));
+        if(id==StreetIndex.Bastion)return .117f*Air*Air*(.81f+.59f*down);
+        bool water=id==5||id==10||id==StreetIndex.Orchard;
+        float space=water||id==StreetIndex.Rail?.79f+.33f*down:id==3||id==7||id==11?1-.27f*down:.93f;
         return .086f*Air*Air*space;
     }
     public void Fall(){

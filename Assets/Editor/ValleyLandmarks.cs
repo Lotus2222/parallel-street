@@ -14,7 +14,7 @@ public static partial class BuildLane
                 for(int j=-8;j<=8;j++){
                     float x=j*26+layer*13;
                     B(x-13,y*.5f,z,2.82f,y,7.56f,0x9773bd,wall);
-                    ArcBand(At(x,y,z),13,14,2.81f,7.52f,0xd98fba,wall);
+                    BathArch(At(x,y,z),13,14,2.81f,7.52f,0xd98fba,wall);
                     B(x,y+15.34f,z,26,1.417f,7.64f,creamLight,wall);
                     for(int k=-2;k<=2;k++)B(x+k*5.2f,y+17,z-3.55f,.32f,2.29f,.33f,paper,wall);
                     B(x,y+18.07f,z-3.54f,26,.36f,.36f,paper,wall);

@@ -55,7 +55,7 @@ public partial class Walk {
         int id=StreetIndex.Portico;
         var train=Street(id).GetComponentInChildren<PorticoTrain>();
         bool valid=World==id&&Worlds==StreetIndex.Total&&StreetIndex.Catalogue(World)==26&&
-            TravelSlot(9,true)==World&&KeyName(World)=="Ctrl + 0"&&sound.Audible(id);
+            TravelSlot(9,true)==0&&KeyName(World)==string.Empty&&sound.Audible(id);
         foreach(var r in sharedStreet)valid&=r&&r.sharedMaterial==porticoSkin;
         var loc=train.engine.position;
         yield return new WaitForSeconds(.23f);

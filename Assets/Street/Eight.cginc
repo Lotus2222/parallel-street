@@ -132,7 +132,54 @@ float4 seasonLight(float3 p,float3 N,float3 E,float3 L,float3 base,float2 uv,flo
         c=lerp(c,mirrored,(s==2?.24:.34)+.41*rim)+.034*(wave-.5);
     }
  }
- if(s==2)c=c*.9+float3(.107,.061,.082)+.06*rim;
+ if(s==2){
+    // Soft vinyl, pearl enamel and the shallow bevel of the bath tiles.
+    float close=1.-smoothstep(10.,33.,d);
+    float laneTile=(k==1||(k==0&&ground<.05&&sky>.7&&p.z<52))?1.:0.;
+    if(laneTile>.5||k==148){
+        float2 q=uv*(laneTile>.5?3.15:1./.163);
+        float2 cell=frac(q);
+        float rimX=gridLine(q.x-.031,.034)-gridLine(q.x+.031,.034);
+        float rimY=gridLine(q.y-.031,.034)-gridLine(q.y+.031,.034);
+        float joint=max(gridLine(q.x,.031),gridLine(q.y,.031));
+        float glaze=(1.-joint)*close;
+        c+=.062*(rimX-rimY)*close;
+        if(laneTile>.5){
+            float3 reflected=streetReflection(p,r,3.4+.21*low);
+            c=lerp(c,reflected*float3(.96,1.,1.08),glaze*(.055+.24*rim));
+            // A double course of inlaid lane markers. The diamonds face downhill.
+            float2 band=float2((abs(p.x)-1.746)*3.15,cell.y-.5);
+            float diamond=abs(band.x)+abs(band.y);
+            float edge=max(.005,fwidth(diamond));
+            float mark=1.-smoothstep(.27-edge,.27+edge,diamond);
+            float core=1.-smoothstep(.131-edge,.131+edge,diamond);
+            c=lerp(c,lerp(float3(.36,.55,.73),float3(1.,.861,.73),core),.81*mark*glaze);
+        }
+        c+=float3(.116,.155,.191)*glaze*(.45*rim+gloss);
+    }
+    if(k==181){
+        float joint=1.-smoothstep(.005,.009+fwidth(N.y),abs(N.y));
+        float3 candy=lerp(base*float3(.81,.623,.83),base*1.08,smoothstep(-.84,.75,N.y));
+        candy+=float3(.21,.235,.32)*rim+.27*pow(saturate(dot(r,L)),38.);
+        c=lerp(c,candy*(1.-.11*joint),.75);
+    }
+    if(k==144){
+        float shine=abs(r.y+.38*r.z-.148);
+        c+=float3(.124,.172,.182)*(1.-smoothstep(.021,.048,shine)) * close;
+        c+=float3(.038,.057,.084)*smoothstep(.0,.8,r.y);
+    }
+    if(k==141||k==148||k==180){
+        // Slow reflected pool light anchored to the walls, not to the camera.
+        float2 q=uv*float2(4.4,6.2);
+        float t=_Time.y*.52;
+        float a=sin(q.x+.86*sin(q.y*.92+t))+cos(q.y+sin(q.x*1.31-t));
+        float b=cos(1.18*q.y+.58*sin(q.x+t))+sin(1.24*q.x+.56*t);
+        float caustic=1.-smoothstep(.013,.137+fwidth(a-b),abs(a-b));
+        float bounce=k==180?.16:.105*lane*(1.-smoothstep(.32,2.64,ground))*(1.-sky);
+        c+=float3(.63,.95,1.)*caustic*bounce*(1.-smoothstep(12.,42.,d));
+    }
+    c=c*.9+float3(.107,.061,.082)+.06*rim;
+ }
  if(s==4&&k==1)c+=.12*rim*n(uv*1.54);
  if(s==8)c+=float3(.071,.081,.012)*smoothstep(.56,.64,n(p.xz*.64+1.4*low))*sh;
  if(s==1)c=lerp(c,float3(.97,.74,.52),.044)+.018*grain;

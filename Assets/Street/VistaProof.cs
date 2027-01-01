@@ -58,7 +58,8 @@ public partial class Walk {
 
     IEnumerator KerbProof(){
         int failures=0,probes=0,transfers=0;
-        for(int w=13;w<=Worlds;w++){
+        for(int w=5;w<=Worlds;w++){
+            if(w>5&&w<StreetIndex.FirstExtra)continue;
             DirectTravel(w);
             yield return null;
             var street=Street(w).transform;

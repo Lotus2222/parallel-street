@@ -11,6 +11,47 @@ public partial class Walk {
     float paneFloor,paneOffset,paneLean;
     bool jambWindow;
     float rimSign;
+    ShaftMachine liftCarrier;
+    int liftIndex;
+    V liftSill;
+    void BindLiftWindow(){
+        if(Worlds<StreetIndex.Shaft)return;
+        var panes=haunts[StreetIndex.Shaft];
+        foreach(var m in Street(StreetIndex.Shaft).GetComponentsInChildren<ShaftMachine>(true)){
+            if(m.rotor||m.needle)continue;
+            // Hoist is surveyed at local y=0, even when this world is first
+            // visited with the lift already in motion. Match its own mesh.
+            var bounds=m.GetComponent<MeshFilter>().sharedMesh.bounds;
+            for(int i=0;i<panes.Count;i++){
+                if(!panes[i].window)continue;
+                V local=m.transform.InverseTransformPoint(panes[i].foot);
+                local.y+=m.transform.localPosition.y;
+                if(!bounds.Contains(local))continue;
+                liftCarrier=m;liftSill=local;liftIndex=i;
+                m.LiftMoved+=FollowLift;
+                FollowLift();
+                return;
+            }
+        }
+    }
+    void FollowLift(){
+        var panes=haunts[StreetIndex.Shaft];
+        Site s=panes[liftIndex];
+        V old=s.foot;
+        s.foot=liftCarrier.transform.TransformPoint(liftSill);
+        panes[liftIndex]=s;
+        // Site is a value type. Carry the pending reveal and the empty
+        // window too, retaining the selected pose and the original lean.
+        if(vacantRoom&&vacantPane.foot==old)vacantPane.foot=s.foot;
+        if(!visitor.window||visitor.foot!=old)return;
+        visitor.foot=s.foot;
+        if(!room||room.position!=old)return;
+        V move=s.foot-old;
+        room.position=s.foot;
+        tenant.position+=move;
+        if(Stunned)hurtStart+=move;
+        SetAperture(s);
+    }
     // Choose a standing spot at the back of the reveal once, at arrival.
     // The occupant stays put when the observer moves, giving real parallax.
     void SettleInRoom(){
@@ -60,10 +101,13 @@ public partial class Walk {
     }
     void ActivateRoom(Site s){
         room.gameObject.SetActive(true);
+        veilSkin.EnableKeyword("PANE_VIEW");
+        SetAperture(s);
+    }
+    void SetAperture(Site s){
         var at=s.foot;
         indoors.SetVector(revealBase,new Vector4(at.x,at.y+.022f,at.z,s.span*.5f-.025f));
         indoors.SetVector(revealPlane,new Vector4(s.normal.x,s.normal.z,s.rise-.041f,0));
-        veilSkin.EnableKeyword("PANE_VIEW");
         puppet.surface.SetPropertyBlock(indoors);
     }
 }

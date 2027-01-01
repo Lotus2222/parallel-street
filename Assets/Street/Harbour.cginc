@@ -1,5 +1,6 @@
 // Colour on a wet evening. The tiled facades and the road share the same
 // lamp centres. Heights in the lane are relative to the sloping kerb.
+#include "StreetFootWater.cginc"
 float _Rainport,_BelowStreet;
 sampler2D _WetImage,_WaterImage;
 float2 ringlets(float2 st,float speed){
@@ -22,12 +23,16 @@ float3 flooded(float3 p,float3 E,float3 base,float2 screen,float grain,float low
     wet=max(wet,edge*.74);
     float2 ripple=ringlets(q*2.8,1.49)+ringlets(q*1.76+13.2,1.23);
     ripple*=1.-smoothstep(5.,17.,d);
-    float2 dist=(ridges*.011+off*float2(.016,.068))*(1.-.86*wet);
-    float2 mirrorUV=clamp(screen+dist+ripple*float2(.024,.067),.002,.998);
-    float mip=lerp(2.07,.19,wet)+smoothstep(12.,36.,d);
+    // Near pools retain actual reflected edges. Broken, drier asphalt
+    // and distant streaks still scatter the same scene more strongly.
+    float nearPool=1.-smoothstep(4.,13.,d);
+    float2 dist=(ridges*.011+off*float2(.016,.068))*(1.-.86*wet)*(1.-.67*nearPool);
+    float4 tread=treadWater(p,.41+.59*wet,4.);
+    float2 mirrorUV=clamp(screen+dist+ripple*float2(.024,.067)+tread.xy,.002,.998);
+    float mip=lerp(2.07-.81*nearPool,.29,wet)+smoothstep(12.,36.,d);
     float3 reflected=tex2Dlod(_WetImage,float4(mirrorUV,0,mip)).rgb;
     float grazing=pow(saturate(1.-dot(E,normalize(float3(0,1,.072)))),3.);
-    float gloss=.241+.475*wet+.337*grazing;
+    float gloss=.241+.475*wet+.337*grazing+nearPool*(.15-.082*wet);
     float2 joint=abs(float2(q.x+1.23+.052*ridges.y,q.y-16.04));
     float repair=1.-smoothstep(.009,.04,max(joint.x-.242,joint.y-2.93));
     float track=smoothstep(.005,.049,abs(frac(q.y*.119+low*.009)-.5));
@@ -37,7 +42,7 @@ float3 flooded(float3 p,float3 E,float3 base,float2 screen,float grain,float low
     float streak=saturate(1.-abs(abs(q.x)-1.64)*4.1);
     float3 bleed=tex2Dlod(_WetImage,float4(screen,0,3.6)).rgb;
     reflected+=bleed*(.079+.154*streak*runoff);
-    return tar*(1.-.34*wet)+reflected*gloss+float3(.024,.042,.053)*abs(ripple.x+ripple.y);
+    return treadSheen(tar*(1.-.34*wet)+reflected*gloss+float3(.024,.042,.053)*abs(ripple.x+ripple.y),tread);
 }
 float3 tide(float3 p,float3 E,float2 screen){
     float t=_Time.y;

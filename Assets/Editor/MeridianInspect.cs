@@ -68,7 +68,11 @@ public static partial class BuildLane {
         public void Check(Walk walker,int world){
             var root=walker.BakeRoot(world-1);
             var objects=root.GetComponentsInChildren<MeshFilter>(true).ToList();
-            foreach(var r in walker.sharedStreet)if(r.TryGetComponent<MeshFilter>(out var m))objects.Add(m);
+            foreach(var r in walker.sharedStreet){
+                if(world==StreetIndex.Futuro&&r==walker.streetPaving)continue;
+                if(world>=StreetIndex.FirstExtra&&r==walker.hillWall)continue;
+                if(r.TryGetComponent<MeshFilter>(out var m))objects.Add(m);
+            }
             foreach(var m in objects){
                 var data=m.sharedMesh;if(!data||!data.isReadable)continue;
                 var p=data.vertices;var matrix=m.transform.localToWorldMatrix;

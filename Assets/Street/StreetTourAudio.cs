@@ -21,6 +21,8 @@ public partial class SummerSound
         var mix=Mono(atmos[world-1],0,seconds*rate);
         var flow=world==StreetIndex.Sunshower?Mono(runoff.clip):null;
         float[] song=world==StreetIndex.Paris&&!atRail?Mono(radio.clip):null;
+        var dyn=world==StreetIndex.Bastion?Mono(dynamo.clip):null;
+        var tin=world==StreetIndex.Bastion?Mono(sheet.clip):null;
         int n=0;
         var take=new System.Random(1960);
         int[] previous={-1,-1};
@@ -30,6 +32,10 @@ public partial class SummerSound
             if(!atRail&&world>=4)pos+=3.98f*Mathf.SmoothStep(0,1,pos/48.65f);
             float z=Walk.start.z+pos;
             mix[j]*=BedGain(world,z);
+            if(dyn!=null){
+                var pos79=new Vector3(Walk.start.x,1.595f-.072f*z,z);
+                mix[j]+=dyn[j%dyn.Length]*FortGain(dynamoPoint-pos79,.088f)+tin[j%tin.Length]*FortGain(sheetPoint-pos79,.23f);
+            }
             if(flow!=null)mix[j]+=flow[j%flow.Length]*Air*Air*(.035f+.061f*Mathf.SmoothStep(0,1,(z-31)/20));
             if(song!=null&&j<song.Length)mix[j]+=song[j]*RadioLevel((cafe-new Vector3(Walk.start.x,1.595f-.072f*z,z)).magnitude);
         }

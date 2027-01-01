@@ -14,7 +14,7 @@ public partial class Walk {
     int noticed,pressure,lastMap,olderMap;
     V lastFoot,olderFoot,lastGaze,trail;
     float timer,focusTime,lostFor,warning,paceLength,interval,turnAmount;
-    float bodyClock,coughAt,coughTime,delayCall,memory,patience,phaseChoice,waitSearch;
+    float bodyClock,coughAt,coughTime,delayCall,memory,patience,phaseChoice,waitSearch,surveyWait;
     bool tracked,previewVeil,veilTest,called,feinted,nearLast;
     double quiet;
     System.Random hauntRandom=new System.Random();
@@ -42,7 +42,7 @@ public partial class Walk {
         leaningOut=foldingBack=trailing=watchingBack=provokedAtCloseRange=false;turnBeforeRush=0;
         HideVeil();ClearView();DropCover();if(sound)sound.StopPursuit();
         chapter=Beat.Wait;timer=Max(delay,rest);lostFor=warning=paceLength=0;
-        called=false;waitSearch=0;coughTime=8;coughAt=99;
+        called=false;waitSearch=surveyWait=0;coughTime=8;coughAt=99;
         intent=Intent.Observe;tip=encountered=rustled=recognised=false;
         holdClock=hideTime=visibleTime=stillFor=blindFor=creepBlend=lockedFor=0;
         waitingAt=transform.position;waitingFacing=eye?eye.transform.forward:V.forward;
@@ -96,13 +96,28 @@ public partial class Walk {
         hasOrigin=false;rest=afterTravel;
         VeilWait(afterTravel);
     }
+    // Choose one interception before the ordinary lookout lottery. A hidden
+    // approach is scarce, so survey the side street before taking the much
+    // easier open-air route when the walker is heading into it.
+    bool TryInterception(){
+        if(!MayHunt||!AlignedDepth||Guarded)return false;
+        float speed=Flat(velocity).magnitude;
+        float moving=Ease(.45f,3.5f,speed);
+        bool fromStreet=lastEntrance==Passage.Crouch||lastEntrance==Passage.Corner;
+        bool fromAbove=lastEntrance==Passage.Drop;
+        float chance=(fromStreet||fromAbove)?.35f:nearLast?.47f:.66f;
+        if(Dice(0,1)>=chance+.09f*moving)return false;
+        if(fromStreet)return TryDrop();
+        bool canDrop=!fromAbove&&nightAge>=nextDescent;
+        bool streetFirst=!canDrop||Dice(0,1)<.60f+.24f*moving;
+        if(!streetFirst&&TryDrop())return true;
+        if(TryRecess()||TryCorner())return true;
+        // In an exposed plaza a failed stakeout can still be a quiet
+        // appearance. The absence of a side street must not predict a fall.
+        return streetFirst&&canDrop&&Dice(0,1)<.88f&&TryDrop();
+    }
     Intent DrawHunt(){
         if(!MayHunt)return Intent.Observe;
-        // Broad sightlines and sprinting favour an interception. Preserve
-        // long, quiet hunts and do not turn every encounter into a close one.
-        float ambush=nearLast?.14f:lastIntent==Intent.Ambush?.29f:.64f;
-        if(Flat(velocity).magnitude>2.78f)ambush+=.12f;
-        if(Dice(0,1)<ambush)return Intent.Ambush;
         float roll=Dice(0,1);
         if(!feinted&&lastIntent!=Intent.Observe&&roll<.19f)return Intent.Feint;
         if(memory>0&&roll>.84f&&Flat(trail-transform.position).magnitude>(nearLast?12f:8f))return Intent.Trail;
@@ -159,7 +174,7 @@ public partial class Walk {
     bool ChooseSite(){
         if(!Snapshot)return false;
         if(returning&&ReturnToWatch())return true;
-        if(!returning&&intent==Intent.Observe&&(TryCounter()||TryVista()))return true;
+        if(!returning&&intent==Intent.Observe&&(TryCounter()||TryInterception()||TryVista()))return true;
         if(intent==Intent.Observe&&noticed==0&&lastPlace!="jamb"&&AlignedDepth&&
            Flat(transform.position-start).magnitude>3.15f&&Dice(0,1)<.33f&&TryJamb())return true;
         bool searchedAbove=false;
@@ -176,24 +191,8 @@ public partial class Walk {
         }
         if(!searchedAbove&&intent==Intent.Observe&&!MayHunt&&noticed>0&&lastPlace!="soffit"&&AlignedDepth&&TryCling())return true;
         int w=World;
-        bool checkedRecess=false;
         if(!returning&&MayHunt&&intent==Intent.Observe){
-            // A real shaded opening has priority over another distant rush.
-            // Never repeat one immediately after an ambush or a close contact.
-            if(lastEntrance!=Passage.Drop&&Dice(0,1)<(nearLast?.31f:.52f)&&TryDrop())return true;
-            if(!nearLast&&lastEntrance!=Passage.Crouch&&Dice(0,1)<.53f){
-                checkedRecess=true;
-                if(TryRecess())return true;
-            }
             intent=DrawHunt();phaseChoice=Dice(0,1);
-        }
-        if(intent==Intent.Ambush){
-            // A stale depth image during a turn is a reason to wait for a
-            // new sample, not to swap every moving-player ambush for a chase.
-            if(!AlignedDepth&&waitSearch<1.4f){depthWait=0;return false;}
-            if(!checkedRecess&&lastEntrance!=Passage.Crouch&&TryRecess())return true;
-            if(Dice(0,1)<.51f&&TryDrop()||TryCorner())return true;
-            intent=nearLast?Intent.Stalk:Intent.Close;
         }
         bool hostile=intent>=Intent.Far;
         bool lure=intent==Intent.Feint;
@@ -612,6 +611,7 @@ public partial class Walk {
         }
         LowShape(ref a);puppet.Perform(a);
     }
+    float PlayerHearingRange(bool loud,bool still)=>loud?35:still?9.7f:LowStance?10:23;
     void Threaten(float dt,bool visible){
         V delta=Flat(visitor.foot-transform.position);
         float range=delta.magnitude;
@@ -636,7 +636,7 @@ public partial class Walk {
             exposureLock=visible?exposureLock+dt:Max(0,exposureLock-2*dt);
             // Sight is only one way to acquire the player. Running, jumping
             // and crossing an occupied stretch of street all carry farther.
-            bool hears=range<(loud?35:still?9.7f:23);
+            bool hears=range<PlayerHearingRange(loud,still);
             heardFor=hears?heardFor+dt:Max(0,heardFor-dt);
             bool hasTarget=encountered||heardFor>.16f;
             bool closing=approach>1.1f&&range<15.5f;
@@ -684,10 +684,11 @@ public partial class Walk {
         if(called&&lockedFor>=hold)BeginRun();
     }
     void TickVeil(float dt){
+        if(!steamDead&&quiet<Grace)return;
         if(settingsOpen||previewVeil||falling||dt<=0||Refuge(World))return;
         if(quiet<Grace){
             quiet+=dt;
-            if(quiet<Grace)Prelude(dt);
+            if(quiet<Grace)Prelude();
             else{
                 // End the sound-only interval before the first reveal.
                 PauseSigns();
@@ -718,7 +719,13 @@ public partial class Walk {
             if(WatchVacancy(dt)||AtStop(dt))return;
             RecallAcrossStreet(dt);
             bool moment=InterestingMoment(dt);
-            if(timer<=0&&rest<=0&&Snapshot&&moment){
+            if(timer<=0&&rest<=0&&Snapshot&&(moment||surveyWait>0)){
+                // A running turn can outrun the last depth readback. Keep
+                // this opportunity briefly, without rerolling it every tick.
+                if(intent==Intent.Observe&&MayHunt&&!Guarded&&!AlignedDepth&&surveyWait<.24f){
+                    surveyWait+=dt;depthWait=0;return;
+                }
+                surveyWait=0;
                 if(!ChooseSite()){
                     waitSearch+=.72f;timer=.72f;
                     if(waitSearch>1.42f&&!HoldingEnd&&Behind())Enter();

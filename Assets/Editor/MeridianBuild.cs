@@ -13,7 +13,8 @@ public static partial class BuildLane {
         create(root.transform);
         root.SetActive(old.activeSelf);
         root.transform.SetSiblingIndex(order);
-        if(slot==8)walk.aero=root;
+        if(slot==5)walk.patio=root;
+        else if(slot==8)walk.aero=root;
         else if(slot==7)walk.orbit=root;
         else if(slot==12)walk.bauhaus=root;
         else throw new InvalidDataException("unexpected street");
@@ -30,7 +31,7 @@ public static partial class BuildLane {
         if(!EditorSceneManager.SaveScene(walk.gameObject.scene))throw new IOException("Scene save failed");
     }
     public static void RebuildAvenues(){
-        BharataMerge();
+        GorgeMerge();
         Prospects();
     }
     public static void Prospects(){
@@ -45,7 +46,7 @@ public static partial class BuildLane {
         Package();
     }
     public static void CabinetAndStone(){
-        BharataMerge();
+        GorgeMerge();
         EditorSceneManager.OpenScene(scenePath);
         var walk=GameObject.Find("Walking").GetComponent<Walk>();
         Refit(walk,8,Aero.Create);

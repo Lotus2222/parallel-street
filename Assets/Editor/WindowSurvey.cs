@@ -31,8 +31,9 @@ public static partial class BuildLane {
                 for(int j=0;j+3<p.Length;j++){
                     int tag=Mathf.RoundToInt(uv[j].x);
                     if(w==StreetIndex.Moor){if(tag!=407&&tag!=408)continue;}
+                    else if(w==StreetIndex.Arles){if(tag!=916&&!IsPane(tag))continue;}
                     else if(w==StreetIndex.Haifeng||w==StreetIndex.Futuro){if(!IsPane(tag))continue;}
-                    else if(!IsPane(tag)&&tag!=215&&tag!=219&&tag!=154&&tag!=19&&tag!=38&&!(w==22&&tag==264))continue;
+                    else if(!IsPane(tag)&&!(w==StreetIndex.Spore&&tag==1164)&&tag!=215&&tag!=219&&tag!=154&&tag!=19&&tag!=38&&!(w==22&&tag==264))continue;
                     if(Mathf.Abs(normals[j].y)>.01f||normals[j]!=normals[j+3]||uv[j].x!=uv[j+3].x)continue;
                     V up=p[j+3]-p[j],right=p[j+1]-p[j];
                     if(up.y<.82f||up.y>3.4f||Mathf.Abs(right.y)>.002f||right.sqrMagnitude<.46f||right.sqrMagnitude>26f||up!=V.up*up.y||p[j+2]-p[j+1]!=up)continue;

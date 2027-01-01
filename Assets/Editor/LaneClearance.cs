@@ -38,12 +38,16 @@ public static partial class BuildLane
                 }
                 return count;
             }
+            bool nar=mat&&mat.name=="Pomegranate";
             bool ridge=mat&&mat.name=="Shambhala";
+            bool arles=mat&&mat.shader.name=="Lane/Arles";
             bool softLeaves=mat&&mat.name=="Sunshower";
             for(int j=0;j<idx.Count;j+=3){
                 // A spray's transparent corners can extend a metre beyond
                 // the twigs. The branches, rocks and wood still block travel.
+                if(nar&&Nar.Soft((int)ids[idx[j]].x))continue;
                 if(ridge&&Shambhala.Soft((int)ids[idx[j]].x))continue;
+                if(arles&&Walk.ArlesDetail((int)ids[idx[j]].x))continue;
                 if(softLeaves&&Sunshower.SoftPlant((int)ids[idx[j]].x))continue;
                 V a=world[idx[j]],b=world[idx[j+1]],c=world[idx[j+2]];
                 V lo=V.Min(a,V.Min(b,c)),hi=V.Max(a,V.Max(b,c));

@@ -13,7 +13,7 @@ public partial class Walk {
         onStool=false;
         eye.transform.localPosition=V.up*height;
     }
-    void StreetCorner(V raw,bool run,bool jump,bool sit,float dt){
+    void StreetCorner(V raw,bool run,bool jump,bool sit,float dt,bool crouch=false){
         if(onStool){
             if(sit||jump||raw.sqrMagnitude>.003f||World!=StreetIndex.Haifeng)LeaveStool();
             else{
@@ -30,6 +30,6 @@ public partial class Walk {
             onStool=true;seatedTime=Time.unscaledTime;
             return;
         }
-        Advance(raw,run,jump,dt);
+        Advance(raw,run,jump,dt,crouch);
     }
 }

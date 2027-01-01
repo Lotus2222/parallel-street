@@ -1,7 +1,18 @@
 using UnityEngine;
 
+[DefaultExecutionOrder(-10)]
 public sealed class ShaftMachine : MonoBehaviour {
     public bool rotor,needle;
+    internal event System.Action LiftMoved;
+    void OnEnable(){
+        if(!rotor&&!needle)MoveLift();
+    }
+    void MoveLift(){
+        Vector3 p=transform.localPosition;
+        p.y=-3.5f+17.5f*Mathf.Sin(.122f*Time.time);
+        transform.localPosition=p;
+        LiftMoved?.Invoke();
+    }
     void Update(){
         if(rotor)transform.localRotation=Quaternion.AngleAxis(-Time.time*37,Vector3.forward);
         else if(needle){
@@ -12,10 +23,6 @@ public sealed class ShaftMachine : MonoBehaviour {
             transform.localRotation=Quaternion.AngleAxis(angle,Vector3.forward);
             Shader.SetGlobalFloat("_ReliefTime",t);
         }
-        else{
-            Vector3 p=transform.localPosition;
-            p.y=-3.5f+17.5f*Mathf.Sin(.122f*Time.time);
-            transform.localPosition=p;
-        }
+        else MoveLift();
     }
 }

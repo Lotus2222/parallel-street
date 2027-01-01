@@ -120,9 +120,16 @@ public static partial class BuildLane
                         V head=At(11.23f*s,4.142f,z);
                         Disc(head,.398f,.351f,0x98bcbd,rail,13);
                         Disc(head-V.up*.222f,.358f,.074f,0xe1fff8,glow,14);
+                        Disc(head-V.up*.181f,.424f,.051f,paper,rail,18);
+                        Disc(head+V.up*.177f,.267f,.076f,0xf39577,rail,14);
                         B(s*10.966f,.182f,z,.191f,.227f,1.736f,creamLight,glow);
                         if(j%2==0)continue;
-                        for(int k=-1;k<=1;k+=2)ArcBand(At(s*11.166f,.411f,z+k*.522f),.748f,.948f,.102f,.126f,paper,rail);
+                        for(int k=-1;k<=1;k+=2){
+                            float u=z+k*.522f;
+                            BathArch(At(s*11.166f,.411f,u),.748f,.948f,.102f,.126f,paper,rail);
+                            B(s*10.418f,.194f,u,.102f,.434f,.126f,paper,rail);
+                            Disc(At(s*11.914f,.503f,u),.121f,.086f,0x679aaf,rail,10);
+                        }
                         for(int k=0;k<3;k++)B(s*10.422f,.142f*k+.059f,z,.129f,.079f,1.171f,paper,rail);
                     }
                 }
