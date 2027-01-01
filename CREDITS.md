@@ -11,8 +11,10 @@
 - [Park ambiences](https://opengameart.org/content/park-ambiences) · Thimras
 - [AMB Rain Loop 2](https://opengameart.org/content/amb-rain-loop-2) · Kresiek The Furry
 
-## 第一人称与恶意锚点
+## 角色与第一人称装备
+
+士兵、磁吸面罩、机械行商、恶意锚点以及手套和枪械等模型使用项目参考图与 Meshy 辅助制作，经过绑定、材质处理和游戏内适配。上方的 CC0 说明仅适用于所列录音。
 
 - 枪声取自 johanwestling 的 [靶场录音](https://freesound.org/people/johanwestling/sounds/377787/)，装填等机械声取自 e9118586020 的 [手枪操作录音](https://freesound.org/people/e9118586020/sounds/567612/)。两者均为 CC0。详见[枪声处理](Tools/RangeTakes.md)和[动作音效处理](Tools/ActionTakes.md)。
-- 恶意锚点的步态曲线参考 [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/)（NSF EIA-0196217）的 09_01、16_08、02_06，由 Bruce Hahne 转换为 [BVH](https://github.com/una-dinosauria/cmu-mocap/tree/master/data)。[步态代码](Assets/Street/BellowsGait.cs)按角色比例重新计算手腕与脚踝的位置。
+- 恶意锚点的步态曲线参考 [CMU Graphics Lab Motion Capture Database](http://mocap.cs.cmu.edu/)（NSF EIA-0196217）的 09_01、16_08、02_06，由 Bruce Hahne 转换为 [BVH](https://github.com/una-dinosauria/cmu-mocap/tree/master/data)。[步态代码](Assets/Street/Actors/Anchor/BellowsGait.cs)按角色比例重新计算手腕与脚踝的位置。
 - [开发设定集](https://lotus2222.github.io/parallel-street/fieldbook.html)内嵌 Three.js 及其许可，可离线浏览。
